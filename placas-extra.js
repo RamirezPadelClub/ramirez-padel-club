@@ -22,7 +22,10 @@ async function placaMaster(I){
   [-1,1].forEach(s=>{const x0=540+s*(mw/2+34);c.save();c.translate(x0,528);c.rotate(Math.PI/4);c.fillStyle=LIMA;c.fillRect(-7,-7,14,14);c.restore();
     const lg=c.createLinearGradient(x0+s*22,0,x0+s*112,0);lg.addColorStop(0,LIMA);lg.addColorStop(1,'rgba(215,234,70,0)');c.fillStyle=lg;c.fillRect(Math.min(x0+s*22,x0+s*112),527,90,3)});
   // categoría
-  c.fillStyle='#fff';c.font='300 52px Oswald';c.save();c.letterSpacing='8px';c.fillText(I.cat.toUpperCase().replace(/^SUMA\s*8/,'+8'),544,632);c.restore();
+  {const ct=I.cat.toUpperCase().replace(/^SUMA\s*8/,'+8');c.font='300 52px Oswald';c.save();c.letterSpacing='8px';
+    if(I.zona){const sep='  ·  ',zt=I.zona;c.font='300 52px Oswald';const w1=c.measureText(ct+sep).width;c.font='700 52px Oswald';const w2=c.measureText(zt).width;let x=544-(w1+w2)/2;c.textAlign='left';
+      c.font='300 52px Oswald';c.fillStyle='#fff';c.fillText(ct+sep,x,632);c.font='700 52px Oswald';c.fillStyle=LIMA;c.fillText(zt,x+w1,632);c.textAlign='center'}
+    else{c.fillStyle='#fff';c.fillText(ct,544,632)}c.restore()}
   // foto enmarcada
   const X=48,Y=690,FW=984,FH=1110;
   c.save();c.shadowColor='rgba(215,234,70,.4)';c.shadowBlur=48;rr(c,X,Y,FW,FH,24);c.fillStyle=AZUL;c.fill();c.restore();
@@ -67,7 +70,10 @@ async function placaConj(I){
   c.font='800 34px Archivo';c.fontStretch='condensed';c.save();c.letterSpacing='3px';const cw=c.measureText(cat).width+60;c.fillStyle='#fff';c.fillRect(540-cw/2,230,cw,62);c.fillStyle=NEGRO;c.fillText(cat,543,273);c.restore();
   // RESULTADO
   c.fillStyle='#fff';c.fontStretch='extra-condensed';c.save();c.letterSpacing='-3px';ajusta(c,'RESULTADO','900 #px Archivo',940,190,90);c.fillText('RESULTADO',540,470);c.restore();
-  c.fillStyle='#bdbdbd';c.font='700 22px Archivo';c.fontStretch='normal';c.save();c.letterSpacing='7px';c.fillText(I.fase,544,530);c.restore();
+  c.font='700 22px Archivo';c.fontStretch='normal';c.save();c.letterSpacing='7px';
+  if(I.zona){const t1=I.fase+'  ·  ',w1=c.measureText(t1).width;c.font='800 26px Archivo';const w2=c.measureText(I.zona).width;const x=544-(w1+w2)/2;c.textAlign='left';
+    c.font='700 22px Archivo';c.fillStyle='#bdbdbd';c.fillText(t1,x,530);c.font='800 26px Archivo';c.fillStyle='#fff';c.fillText(I.zona,x+w1,531);c.textAlign='center';c.restore()}
+  else{c.fillStyle='#bdbdbd';c.fillText(I.fase,544,530);c.restore()}
   // foto
   const X=40,Y=576,FW=1000,FH=880,img=await cargarImg(foto);
   c.save();c.beginPath();c.rect(X,Y,FW,FH);c.clip();fotoDibujar(c,img,X,Y,FW,FH,aj,TINTE.conj);c.restore();
