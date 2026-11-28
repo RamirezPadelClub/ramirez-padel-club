@@ -140,7 +140,7 @@ img,video{max-width:100%}
   </section>
 </main>
 <script src="resultados.js?v=20261127a"></script>
-<script src="placas-extra.js?v=20261121c"></script>
+<script src="placas-extra.js?v=20261128a"></script>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycby6BVoENl5ojrVDm1smQngTQ73Xwntpqg9V0iIAJrWytFsEYOMr13Fudd9cpvtS3y7l/exec';
 const LOGO='img/logo-complejo.png',LOGO_RUTA='img/logo-laruta-fondo.png';
@@ -318,7 +318,7 @@ $('guardar').onclick=async()=>{
     const conPlaca=foto&&!r.sets.wo;
     if(conPlaca){$('msg').textContent='Resultado guardado. Armando la placa…';
       const k=Object.keys(FASES).find(x=>f.toLowerCase().startsWith(x)||(x==='16'&&/^diec/i.test(f)));
-      const I={cat:catSel.categoria,extra:catSel.nombre||'',fase:Resultados.esZona(f)?'FASE CLASIFICATORIA':(k?FASES[k]:f.toUpperCase()),A,B,sets:r.sets,ab:r.sets.ab||0,mk:r.sets.ab||r.sets.wo||0,mkT:r.sets.wo?'WO':'AB',w:Resultados.ganadorSets(r.sets)};
+      const I={cat:catSel.categoria,extra:catSel.nombre||'',zona:Resultados.esZona(f)?f.trim().toUpperCase():'',fase:Resultados.esZona(f)?'FASE CLASIFICATORIA':(k?FASES[k]:f.toUpperCase()),A,B,sets:r.sets,ab:r.sets.ab||0,mk:r.sets.ab||r.sets.wo||0,mkT:r.sets.wo?'WO':'AB',w:Resultados.ganadorSets(r.sets)};
       const d=await ({tour:placaTour,master:placaMaster,conj:placaConj}[tipoDe(catSel)]||placaComplejo)(I);
       $('placaImg').src=d;$('bajar').href=d;placaArchivo=null;fetch(d).then(r=>r.blob()).then(b=>{placaArchivo=new File([b],$('bajar').download||'resultado.jpg',{type:'image/jpeg'})}).catch(()=>{});$('bajar').download=('resultado-'+catSel.categoria+'-'+(sel.id||'')).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.jpg';
       $('msg').textContent='';
