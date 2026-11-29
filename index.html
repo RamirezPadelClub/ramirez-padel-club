@@ -477,6 +477,7 @@ body.mc-abierto{overflow:hidden}
 
 <!-- INICIO -->
 <main class="vista" id="v-inicio">
+  <a class="envivo-franja" id="envivo-franja" href="#" hidden></a>
   <div class="hero">
     <div class="in">
       <div>
@@ -1474,8 +1475,24 @@ body.mc-abierto{overflow:hidden}
 .envivo .tx small{font-size:12.5px;color:#555;margin-top:3px}
 .envivo .fl{margin-left:auto;font-size:22px;line-height:1;color:#E11D2E;font-weight:800}
 @media (hover:hover) and (pointer:fine){.envivo a:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(0,0,0,.3)}}
-@media (max-width:760px){.envivo{flex-direction:column}.envivo a{min-width:0}}
-@media (prefers-reduced-motion:reduce){.envivo .chip i{animation:none}}
+.envivo-franja{display:none}
+@media (max-width:760px){
+  .envivo{display:none!important}
+  .envivo-franja:not([hidden]){display:flex;align-items:center;gap:10px;background:#E11D2E;color:#fff;padding:9px 16px;font-family:var(--texto);text-decoration:none;font-size:14px}
+  .envivo-franja .pt{width:9px;height:9px;border-radius:50%;background:#fff;flex:none;animation:envivo-lat 1.2s infinite}
+  .envivo-franja b{letter-spacing:.1em;font-size:12px;font-weight:800;white-space:nowrap}
+  .envivo-franja span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;min-width:0}
+  .envivo-franja em{margin-left:auto;font-style:normal;font-weight:800;white-space:nowrap}
+}
+.envivo-hoja{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.envivo-hoja[hidden]{display:none}
+.envivo-hoja>div{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px));font-family:var(--texto)}
+.envivo-hoja h4{margin:0 0 4px;font-size:17px;color:#111;display:flex;align-items:center;gap:8px}
+.envivo-hoja h4 i{width:9px;height:9px;border-radius:50%;background:#E11D2E}
+.envivo-hoja a{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid #eee;border-left:5px solid #E11D2E;border-radius:14px;padding:13px 14px;margin-top:10px;color:#111;text-decoration:none}
+.envivo-hoja a b{font-size:16px;display:block}.envivo-hoja a small{display:block;color:#666;font-size:12.5px}
+.envivo-hoja a .f{color:#E11D2E;font-size:22px;font-weight:800}
+@media (prefers-reduced-motion:reduce){.envivo .chip i,.envivo-franja .pt{animation:none}}
 </style>
 <script>
 /* EN JUEGO en el Inicio: aparece a la hora del primer partido del cronograma de cada torneo
@@ -1493,7 +1510,7 @@ body.mc-abierto{overflow:hidden}
     if(!datos){box.hidden=true;return}
     var ahora=new Date(),anio=ahora.getFullYear(),tor={},orden=[];
     datos.forEach(function(c){(c.partidos||[]).forEach(function(p){if(!tor[c.torneo]){tor[c.torneo]=[];orden.push(c.torneo)}tor[c.torneo].push(p)})});
-    var html='';
+    var html='',items=[];
     orden.forEach(function(id){
       var card=document.querySelector('.torneo[data-id="'+id+'"]');if(!card)return;
       var ps=tor[id],ini=null,fin=null;
@@ -1505,10 +1522,27 @@ body.mc-abierto{overflow:hidden}
       if(ahora-fin>12*36e5)return;
       var h3=card.querySelector('h3'),nom=(h3?h3.textContent:'Torneo').split(' · ')[0].replace(/^Torneo (?=\d)/,'').trim();
       var link=card.dataset.ver||('#torneo/'+id),dia=hoyEtiqueta(ps,ahora);
+      items.push({nom:nom,link:link,dia:dia});
       html+='<a href="'+esc(link)+'" data-envivo><span class="chip"><i></i>EN JUEGO</span><span class="tx"><b>'+esc(nom)+'</b><small>'+(dia?esc(dia)+' · ':'')+'Ver partidos</small></span><span class="fl" aria-hidden="true">›</span></a>';
     });
     box.innerHTML=html;box.hidden=!html;
+    /* celu: franja roja arriba, debajo del menú */
+    var fr=document.getElementById('envivo-franja');
+    if(fr){vivos=items;fr.hidden=!items.length;
+      if(items.length){fr.href=items.length===1?items[0].link:'#';fr.innerHTML='<span class="pt"></span><b>EN JUEGO</b><span>'+items.map(function(x){return esc(x.nom)}).join(' · ')+'</span><em>Ver ›</em>'}}
   }
+  var vivos=[];
+  /* con dos o más torneos, la franja abre una hoja para elegir */
+  function hoja(){
+    var h=document.getElementById('envivo-hoja');
+    if(!h){h=document.createElement('div');h.id='envivo-hoja';h.className='envivo-hoja';h.setAttribute('role','dialog');h.setAttribute('aria-modal','true');h.setAttribute('aria-label','Torneos en juego');document.body.appendChild(h);
+      h.addEventListener('click',function(e){var a=e.target.closest('a');if(a){try{sessionStorage.setItem('abrirCrono','1')}catch(_){}h.hidden=true;return}if(e.target===h)h.hidden=true});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape')h.hidden=true})}
+    h.innerHTML='<div><h4><i></i>Torneos en juego</h4>'+vivos.map(function(x){return'<a href="'+esc(x.link)+'"><span><b>'+esc(x.nom)+'</b><small>'+(x.dia?esc(x.dia)+' · ':'')+'Ver partidos</small></span><span class="f" aria-hidden="true">›</span></a>'}).join('')+'</div>';
+    h.hidden=false;
+  }
+  var frl=document.getElementById('envivo-franja');
+  if(frl)frl.addEventListener('click',function(e){if(vivos.length>1){e.preventDefault();hoja();return}try{sessionStorage.setItem('abrirCrono','1')}catch(_){}});
   function cargar(){
     if(cargando||!hayCerca())return;cargando=true;
     fetch(URL_D+'?t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){datos=j.categorias||[];pintar()}}).catch(function(){}).then(function(){cargando=false});
