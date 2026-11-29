@@ -287,6 +287,7 @@ function doPost_(e) {
   if (j1.split(' ').length < 2 || j2.split(' ').length < 2 || tel.length < 8 || !dispValida_(disp) || !email) {
     return json_({ ok: false, error: 'datos' });
   }
+  if (limite_('insc_min', 40, 60)) return json_({ ok: false, error: 'muchas' });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -380,6 +381,8 @@ function gestionar_(d) {
 function reenviar_(d) {
   const email = mail_(d.email);
   if (!email) return json_({ ok: false, error: 'datos' });
+  // como mucho un reenvío cada 5 min por mail y 10 por minuto en total (cuida la cuota diaria de mails)
+  if (limite_('reenv_' + email, 1, 300) || limite_('reenv_min', 10, 60)) return json_({ ok: true });
   const filas = leer_(H_INSC).filas.filter((x) => x.torneo === d.torneo && !String(x.baja).trim() && String(x.email).toLowerCase() === email);
   const T = leer_(H_TORNEOS).filas.find((x) => x.torneo === d.torneo);
   filas.slice(0, 5).forEach((r) => enviar_(email, 'Tu código de inscripción · ' + r.categoria, [
@@ -570,6 +573,15 @@ function codigo_() {
   let c = '';
   for (let i = 0; i < 6; i++) c += abc[Math.floor(Math.random() * abc.length)];
   return c;
+}
+
+/** Límite de pedidos: true si ya se pasó de max en los últimos seg segundos (frena robots y spam de mails). */
+function limite_(clave, max, seg) {
+  const c = CacheService.getScriptCache();
+  const n = Number(c.get(clave) || 0);
+  if (n >= max) return true;
+  c.put(clave, String(n + 1), seg);
+  return false;
 }
 
 function txt_(v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200); }
