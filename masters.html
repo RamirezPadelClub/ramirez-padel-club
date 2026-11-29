@@ -394,7 +394,7 @@ function ruta(){
   document.body.classList.toggle('conj',!!vista&&TORNEOS[vista].tema==='conj');
   $('portada').hidden=!!vista;$('torneo').hidden=!vista;
   document.title=TORNEOS[vista].tema==='conj'?'Torneo '+TORNEOS[vista].cats[0][0]+' · Ramírez Pádel Club × La Ruta Pádel':'Máster Final 2026 · Ramirez Pádel Tour';
-  if(vista){cat=0;tab='inscriptos';dia=null;armarPills();pintar();window.scrollTo(0,0)}
+  if(vista){var ac=false;try{ac=!!sessionStorage.getItem('abrirCrono');sessionStorage.removeItem('abrirCrono')}catch(_){}cat=0;tab=ac?'crono':'inscriptos';dia=null;armarPills();pintar();window.scrollTo(0,0)}
 }
 function armarPills(){
   var T=TORNEOS[vista],cm=T.tema==='master';

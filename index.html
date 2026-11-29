@@ -487,6 +487,7 @@ body.mc-abierto{overflow:hidden}
           <a class="btn blanco" href="#reservas">Reservar cancha</a>
           <a class="btn borde" href="#torneos">Inscribirme a un torneo</a>
         </div>
+        <div class="envivo" id="envivo" hidden></div>
       </div>
       <img class="escudo" src="img/logo-complejo-600.webp" alt="Escudo del Ramirez Padel Club" width="290" height="290">
     </div>
@@ -939,7 +940,8 @@ body.mc-abierto{overflow:hidden}
     if(window.animarTorneo)window.animarTorneo(id);
   }
   document.addEventListener('click',function(ev){var t=ev.target.closest('[data-vttab]');if(t){vtTab=t.dataset.vttab;verT();return}var dd=ev.target.closest('[data-vtdia]');if(dd){vtDia=dd.dataset.vtdia;verT();return}var b=ev.target.closest('[data-vtcat]');if(!b)return;var id=decodeURIComponent(location.hash.slice(8));vtCat[id]=b.dataset.vtcat;verT()});
-  window.addEventListener('hashchange',function(){vtTab='insc';verT()});
+  function abrirCrono(){try{if(sessionStorage.getItem('abrirCrono')){sessionStorage.removeItem('abrirCrono');return true}}catch(_){}return false}
+  window.addEventListener('hashchange',function(){vtTab=abrirCrono()?'crono':'insc';verT()});
   var ultimoJSON='';
   function cargar(silencioso){
     if(!INSC_URL){pintar();return Promise.resolve()}
@@ -1457,6 +1459,66 @@ body.mc-abierto{overflow:hidden}
       }).catch(function(){avisar('No se pudo enviar. Probá de nuevo en un rato.',true)})
       .then(function(){bt.disabled=false;bt.textContent='Enviar sugerencia'});
   });
+})();
+</script>
+<style>
+/* EN JUEGO en el Inicio: un botón por torneo que se está jugando */
+.envivo{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.envivo[hidden]{display:none}
+.envivo a{display:flex;align-items:center;gap:12px;background:#fff;color:#111;text-decoration:none;border-radius:14px;padding:10px 16px 10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25);border-left:5px solid #E11D2E;min-width:250px;font-family:var(--texto)}
+.envivo .chip{display:inline-flex;align-items:center;gap:6px;background:#E11D2E;color:#fff;font-weight:800;font-size:11px;letter-spacing:.12em;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.envivo .chip i{width:8px;height:8px;border-radius:50%;background:#fff;animation:envivo-lat 1.2s infinite}
+@keyframes envivo-lat{50%{opacity:.25;transform:scale(.7)}}
+.envivo .tx{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.envivo .tx b{font-size:16px;font-weight:800}
+.envivo .tx small{font-size:12.5px;color:#555;margin-top:3px}
+.envivo .fl{margin-left:auto;font-size:22px;line-height:1;color:#E11D2E;font-weight:800}
+@media (hover:hover) and (pointer:fine){.envivo a:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(0,0,0,.3)}}
+@media (max-width:760px){.envivo{flex-direction:column}.envivo a{min-width:0}}
+@media (prefers-reduced-motion:reduce){.envivo .chip i{animation:none}}
+</style>
+<script>
+/* EN JUEGO en el Inicio: aparece a la hora del primer partido del cronograma de cada torneo
+   y se apaga sola cuando se carga el resultado del último partido (lee la misma planilla que Ver torneo). */
+(function(){
+  var box=document.getElementById('envivo');if(!box)return;
+  var URL_D='https://script.google.com/macros/s/AKfycby6BVoENl5ojrVDm1smQngTQ73Xwntpqg9V0iIAJrWytFsEYOMr13Fudd9cpvtS3y7l/exec';
+  var datos=null,cargando=false;
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  /* solo se consulta la planilla si hay un torneo que termina entre hoy y dentro de 3 días */
+  function hayCerca(){var h=new Date();h.setHours(0,0,0,0);var t=h.getTime();return [].some.call(document.querySelectorAll('.torneo[data-id][data-fin]'),function(a){var m=a.dataset.fin.match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return false;var f=new Date(+m[1],+m[2]-1,+m[3]).getTime();return f>=t-864e5&&f<=t+3*864e5})}
+  function fecha(dia,hora,anio){var m=String(dia||'').match(/(\d{1,2})\/(\d{1,2})/),h=String(hora||'').match(/(\d{1,2}):(\d{2})/);if(!m||!h)return null;var d=new Date(anio,+m[2]-1,+m[1],+h[1],+h[2]);if(+h[1]<6)d.setDate(d.getDate()+1);return d}
+  function hoyEtiqueta(ps,ahora){var r=new Date(ahora.getTime());if(r.getHours()<6)r.setDate(r.getDate()-1);var k=r.getDate()+'/'+(r.getMonth()+1),e='';ps.forEach(function(p){var m=String(p.dia||'').match(/(\d{1,2})\/(\d{1,2})/);if(m&&(+m[1]+'/'+ +m[2])===k)e=String(p.dia).trim()});return e}
+  function pintar(){
+    if(!datos){box.hidden=true;return}
+    var ahora=new Date(),anio=ahora.getFullYear(),tor={},orden=[];
+    datos.forEach(function(c){(c.partidos||[]).forEach(function(p){if(!tor[c.torneo]){tor[c.torneo]=[];orden.push(c.torneo)}tor[c.torneo].push(p)})});
+    var html='';
+    orden.forEach(function(id){
+      var card=document.querySelector('.torneo[data-id="'+id+'"]');if(!card)return;
+      var ps=tor[id],ini=null,fin=null;
+      ps.forEach(function(p){var f=fecha(p.dia,p.hora,anio);p._f=f;if(!f)return;if(!ini||f<ini)ini=f;if(!fin||f>fin)fin=f});
+      if(!ini||ahora<ini)return;
+      /* terminó: se cargó el resultado del último partido (o pasaron 12 hs del último horario) */
+      var ultimos=ps.filter(function(p){return p._f&&p._f.getTime()===fin.getTime()});
+      if(ultimos.every(function(p){return String(p.resultado||'').trim()!==''}))return;
+      if(ahora-fin>12*36e5)return;
+      var h3=card.querySelector('h3'),nom=(h3?h3.textContent:'Torneo').split(' · ')[0].replace(/^Torneo (?=\d)/,'').trim();
+      var link=card.dataset.ver||('#torneo/'+id),dia=hoyEtiqueta(ps,ahora);
+      html+='<a href="'+esc(link)+'" data-envivo><span class="chip"><i></i>EN JUEGO</span><span class="tx"><b>'+esc(nom)+'</b><small>'+(dia?esc(dia)+' · ':'')+'Ver partidos</small></span><span class="fl" aria-hidden="true">›</span></a>';
+    });
+    box.innerHTML=html;box.hidden=!html;
+  }
+  function cargar(){
+    if(cargando||!hayCerca())return;cargando=true;
+    fetch(URL_D+'?t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){datos=j.categorias||[];pintar()}}).catch(function(){}).then(function(){cargando=false});
+  }
+  /* al tocarlo, Ver torneo abre directo en el Cronograma */
+  box.addEventListener('click',function(e){if(e.target.closest('[data-envivo]')){try{sessionStorage.setItem('abrirCrono','1')}catch(_){}}});
+  cargar();
+  setInterval(pintar,30000);
+  setInterval(function(){if(!document.hidden)cargar()},120000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)cargar()});
 })();
 </script>
 <script src="anim.js?v=20261124a" defer></script>
