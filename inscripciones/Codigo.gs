@@ -39,10 +39,14 @@ const FRANJAS = ['Viernes 14 a 00 hs', 'Sábado mañana 9 a 13 hs', 'Sábado sie
 const FRANJAS_COMPLEJO = ['Viernes desde 16 hs', 'Sábado mañana 8:30 a 11:30 hs', 'Sábado desde 16 hs'];
 /** Horarios de verano (torneos del 11-13 y 18-20 de diciembre). */
 const FRANJAS_VERANO = ['Viernes desde 17 hs', 'Sábado mañana 8:30 a 11:30 hs', 'Sábado desde 17 hs'];
-const TODAS_FRANJAS = FRANJAS.concat(FRANJAS_COMPLEJO, FRANJAS_VERANO);
-function dispTexto_(disp) {
+/** Opción extra: la pareja tiene una disponibilidad particular por trabajo y la informa por privado (se marca además de las franjas). */
+const DISP_EXTRA = 'Disponibilidad particular por trabajo (la informan por privado)';
+const TODAS_FRANJAS = FRANJAS.concat(FRANJAS_COMPLEJO, FRANJAS_VERANO, [DISP_EXTRA]);
+function dispTexto_(todas) {
+  const disp = todas.filter((f) => f !== DISP_EXTRA);
   const completa = (lista) => lista.length === disp.length && lista.every((f) => disp.includes(f));
-  return completa(FRANJAS) || completa(FRANJAS_COMPLEJO) || completa(FRANJAS_VERANO) ? 'Completa' : disp.join(' / ');
+  const txt = completa(FRANJAS) || completa(FRANJAS_COMPLEJO) || completa(FRANJAS_VERANO) ? 'Completa' : disp.join(' / ');
+  return todas.includes(DISP_EXTRA) ? txt + ' + PARTICULAR POR TRABAJO (avisa por privado)' : txt;
 }
 
 /** Correr UNA vez a mano: crea las hojas con los torneos de noviembre. */
