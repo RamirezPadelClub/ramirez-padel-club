@@ -302,6 +302,9 @@ dialog.insc::backdrop{background:rgba(16,35,26,.55)}
 .insc .franjas .ayuda{margin:2px 0 0;line-height:1.45}
 .insc .franjas.alerta{border-color:#C98A12}
 .insc #disp-aviso.alerta{color:#9A6B12;font-weight:700}
+.insc .franjas label.disp-extra{align-items:flex-start;border-top:1px dashed var(--linea);padding-top:10px;margin-top:2px}
+.insc .franjas label.disp-extra input{margin-top:2px}
+.insc .franjas label.disp-extra small{display:block;font-size:13px;color:var(--tinta-2);font-weight:500;line-height:1.4;margin-top:2px}
 .insc .codigo{border:2px dashed var(--verde);border-radius:14px;padding:14px 16px;background:var(--hueso);display:grid;gap:4px}
 .insc .codigo span{font-size:13px;font-weight:700;color:var(--tinta-2)}
 .insc .codigo b{font:700 30px/1.1 ui-monospace,monospace;letter-spacing:6px;color:var(--verde)}
@@ -802,15 +805,20 @@ body.mc-abierto{overflow:hidden}
     verano:{op:[['Viernes desde 17 hs','<b>Viernes</b> desde las 17:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 17 hs','<b>Sábado tarde/noche</b> desde las 17:00']],
       regla:'el viernes, o las dos franjas del sábado'}
   };
+  /* Opción extra (se marca además de las franjas; la regla no cambia) */
+  var EXTRA='Disponibilidad particular por trabajo (la informan por privado)';
+  var EXTRA_HTML='<input type="checkbox" name="NAME" value="'+EXTRA+'"><span><b>Tenemos una disponibilidad particular por trabajo</b><small>Marquen igual las franjas en las que pueden jugar e infórmennos esa disponibilidad por privado a los números del flyer.</small></span>';
   function frDe(id){var c=document.querySelector('.torneo[data-id="'+id+'"]');return FR[(c&&c.dataset.franjas)||'base']||FR.base}
   function pintarFranjas(id){var fr=frDe(id);
     var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label').forEach(function(l){l.remove()});
     var av=document.getElementById('disp-aviso');
     fr.op.forEach(function(o){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="disp" value="'+o[0]+'"><span>'+o[1]+'</span>';av.before(l)});
+    var lx=document.createElement('label');lx.className='disp-extra';lx.innerHTML=EXTRA_HTML.replace('NAME','disp');av.before(lx);
     av.innerHTML='Marquen todas las franjas en las que pueden jugar: <b>'+fr.regla+'</b>. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
     var g=document.getElementById('gest-franjas');g.querySelectorAll('label').forEach(function(l){l.remove()});
     g.querySelector('p.ayuda').textContent=fr.regla.charAt(0).toUpperCase()+fr.regla.slice(1)+'.';
     fr.op.forEach(function(o){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="gdisp" value="'+o[0]+'"><span>'+o[1]+'</span>';g.appendChild(l)});
+    var gx=document.createElement('label');gx.className='disp-extra';gx.innerHTML=EXTRA_HTML.replace('NAME','gdisp');g.appendChild(gx);
   }
   function msgFr(){var r=frDe(actual).regla;return'Elijan '+r+'.'}
   function dispOk(vals){var sab=vals.filter(function(v){return v.indexOf('Sábado')===0}).length;return vals.some(function(v){return v.indexOf('Viernes')===0})||sab>=2}
