@@ -1506,30 +1506,58 @@ body.mc-abierto{overflow:hidden}
   function hayCerca(){var h=new Date();h.setHours(0,0,0,0);var t=h.getTime();return [].some.call(document.querySelectorAll('.torneo[data-id][data-fin]'),function(a){var m=a.dataset.fin.match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return false;var f=new Date(+m[1],+m[2]-1,+m[3]).getTime();return f>=t-864e5&&f<=t+3*864e5})}
   function fecha(dia,hora,anio){var m=String(dia||'').match(/(\d{1,2})\/(\d{1,2})/),h=String(hora||'').match(/(\d{1,2}):(\d{2})/);if(!m||!h)return null;var d=new Date(anio,+m[2]-1,+m[1],+h[1],+h[2]);if(+h[1]<6)d.setDate(d.getDate()+1);return d}
   function hoyEtiqueta(ps,ahora){var r=new Date(ahora.getTime());if(r.getHours()<6)r.setDate(r.getDate()-1);var k=r.getDate()+'/'+(r.getMonth()+1),e='';ps.forEach(function(p){var m=String(p.dia||'').match(/(\d{1,2})\/(\d{1,2})/);if(m&&(+m[1]+'/'+ +m[2])===k)e=String(p.dia).trim()});return e}
-  function pintar(){
-    if(!datos){box.hidden=true;return}
-    var ahora=new Date(),anio=ahora.getFullYear(),tor={},orden=[];
+  /* Estado de cada torneo: {id, nom, link, ini, fin (ms), terminado, dias {'28/11':'Sábado 28/11'}} */
+  var CACHE='envivo-v1',estado=null;
+  function tarjeta(id){var card=document.querySelector('.torneo[data-id="'+id+'"]');if(!card)return null;var h3=card.querySelector('h3');return{card:card,nom:(h3?h3.textContent:'Torneo').split(' · ')[0].replace(/^Torneo (?=\d)/,'').trim(),link:card.dataset.ver||('#torneo/'+id)}}
+  function desdePlanilla(){
+    var anio=new Date().getFullYear(),tor={},orden=[],out=[];
     datos.forEach(function(c){(c.partidos||[]).forEach(function(p){if(!tor[c.torneo]){tor[c.torneo]=[];orden.push(c.torneo)}tor[c.torneo].push(p)})});
-    var html='',items=[];
     orden.forEach(function(id){
-      var card=document.querySelector('.torneo[data-id="'+id+'"]');if(!card)return;
-      var ps=tor[id],ini=null,fin=null;
-      ps.forEach(function(p){var f=fecha(p.dia,p.hora,anio);p._f=f;if(!f)return;if(!ini||f<ini)ini=f;if(!fin||f>fin)fin=f});
-      if(!ini||ahora<ini)return;
-      /* terminó: se cargó el resultado del último partido (o pasaron 12 hs del último horario) */
-      var ultimos=ps.filter(function(p){return p._f&&p._f.getTime()===fin.getTime()});
-      if(ultimos.every(function(p){return String(p.resultado||'').trim()!==''}))return;
-      if(ahora-fin>12*36e5)return;
-      var h3=card.querySelector('h3'),nom=(h3?h3.textContent:'Torneo').split(' · ')[0].replace(/^Torneo (?=\d)/,'').trim();
-      var link=card.dataset.ver||('#torneo/'+id),dia=hoyEtiqueta(ps,ahora);
-      items.push({nom:nom,link:link,dia:dia});
-      html+='<a href="'+esc(link)+'" data-envivo><span class="chip"><i></i>EN JUEGO</span><span class="tx"><b>'+esc(nom)+'</b><small>'+(dia?esc(dia)+' · ':'')+'Ver partidos</small></span><span class="fl" aria-hidden="true">›</span></a>';
+      var t=tarjeta(id);if(!t)return;
+      var ps=tor[id],ini=null,fin=null,dias={};
+      ps.forEach(function(p){var f=fecha(p.dia,p.hora,anio);p._f=f;var m=String(p.dia||'').match(/(\d{1,2})\/(\d{1,2})/);if(m)dias[+m[1]+'/'+ +m[2]]=String(p.dia).trim();if(!f)return;if(!ini||f<ini)ini=f;if(!fin||f>fin)fin=f});
+      if(!ini)return;
+      /* terminó: se cargó el resultado del último partido (último horario) */
+      var term=ps.filter(function(p){return p._f&&p._f.getTime()===fin.getTime()}).every(function(p){return String(p.resultado||'').trim()!==''});
+      out.push({id:id,nom:t.nom,link:t.link,ini:ini.getTime(),fin:fin.getTime(),terminado:term,dias:dias});
+    });
+    return out;
+  }
+  /* Sin datos todavía (primera visita): con las fechas de la tarjeta, desde las 16 hs del primer día hasta el último día */
+  var DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  function desdeTarjetas(){
+    var out=[];
+    [].forEach.call(document.querySelectorAll('.torneo[data-id][data-fin]'),function(a){
+      var m=a.dataset.fin.match(/(\d{4})-(\d{2})-(\d{2})/),f=a.querySelector('.t-fecha'),d1=f&&f.textContent.match(/\d{1,2}/);if(!m||!d1)return;
+      var fin=new Date(+m[1],+m[2]-1,+m[3],23,59),ini=new Date(+m[1],+m[2]-1,+d1[0],16,0);if(ini>fin)ini.setMonth(ini.getMonth()-1);
+      var t=tarjeta(a.dataset.id),dias={};
+      for(var x=new Date(ini.getTime());x<=fin;x.setDate(x.getDate()+1))dias[x.getDate()+'/'+(x.getMonth()+1)]=DIAS[x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1);
+      out.push({id:a.dataset.id,nom:t.nom,link:t.link,ini:ini.getTime(),fin:fin.getTime()+6*36e5,terminado:false,dias:dias,aprox:true});
+    });
+    return out;
+  }
+  function pintar(){
+    if(!estado){box.hidden=true;return}
+    var ahora=new Date(),r=new Date(ahora.getTime());if(r.getHours()<6)r.setDate(r.getDate()-1);
+    var hoy=r.getDate()+'/'+(r.getMonth()+1),html='',items=[];
+    estado.forEach(function(e){
+      if(ahora.getTime()<e.ini||e.terminado)return;
+      if(ahora.getTime()-e.fin>(e.aprox?0:12*36e5))return; /* si no cargan la final, se saca sola 12 hs después */
+      var dia=e.dias[hoy]||'';
+      items.push({nom:e.nom,link:e.link,dia:dia});
+      html+='<a href="'+esc(e.link)+'" data-envivo><span class="chip"><i></i>EN JUEGO</span><span class="tx"><b>'+esc(e.nom)+'</b><small>'+(dia?esc(dia)+' · ':'')+'Ver partidos</small></span><span class="fl" aria-hidden="true">›</span></a>';
     });
     box.innerHTML=html;box.hidden=!html;
     /* celu: franja roja arriba, debajo del menú */
     var fr=document.getElementById('envivo-franja');
     if(fr){vivos=items;fr.hidden=!items.length;
       if(items.length){fr.href=items.length===1?items[0].link:'#';fr.innerHTML='<span class="pt"></span><b>EN JUEGO</b><span>'+items.map(function(x){return esc(x.nom)}).join(' · ')+'</span><em>Ver ›</em>'}}
+  }
+  /* al abrir: lo último que se supo (guardado en el celu, hasta 3 días) o, si no hay, las fechas de las tarjetas */
+  function inicial(){
+    if(!hayCerca())return;
+    try{var c=JSON.parse(localStorage.getItem(CACHE)||'null');if(c&&Date.now()-c.t<3*864e5&&c.e&&c.e.length){estado=c.e.filter(function(e){return tarjeta(e.id)});pintar();return}}catch(_){}
+    estado=desdeTarjetas();pintar();
   }
   var vivos=[];
   /* con dos o más torneos, la franja abre una hoja para elegir */
@@ -1545,10 +1573,11 @@ body.mc-abierto{overflow:hidden}
   if(frl)frl.addEventListener('click',function(e){if(vivos.length>1){e.preventDefault();hoja();return}try{sessionStorage.setItem('abrirCrono','1')}catch(_){}});
   function cargar(){
     if(cargando||!hayCerca())return;cargando=true;
-    fetch(URL_D+'?t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){datos=j.categorias||[];pintar()}}).catch(function(){}).then(function(){cargando=false});
+    fetch(URL_D+'?t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){datos=j.categorias||[];estado=desdePlanilla();try{localStorage.setItem(CACHE,JSON.stringify({t:Date.now(),e:estado}))}catch(_){}pintar()}}).catch(function(){}).then(function(){cargando=false});
   }
   /* al tocarlo, Ver torneo abre directo en el Cronograma */
   box.addEventListener('click',function(e){if(e.target.closest('[data-envivo]')){try{sessionStorage.setItem('abrirCrono','1')}catch(_){}}});
+  inicial();
   cargar();
   setInterval(pintar,30000);
   setInterval(function(){if(!document.hidden)cargar()},120000);
