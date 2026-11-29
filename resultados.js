@@ -189,7 +189,10 @@
       var ix = porSede[k], cuenta = {}, actual = null;
       ix.forEach(function (i) { var v = hm(items[i].hora); if (v === null || v > min) return; cuenta[v] = (cuenta[v] || 0) + 1; if (actual === null || v > actual) actual = v; });
       if (actual === null) return;
-      ix.filter(function (i) { var v = hm(items[i].hora); return !items[i].jugado && v !== null && v <= min; }).slice(0, cuenta[actual]).forEach(function (i) { out[i] = 'juego'; });
+      /* tope = canchas de la sede: la mayor cantidad de partidos que hubo a la vez en un mismo horario del día
+         (no solo el horario actual, que puede tener menos partidos y dejaba afuera a los atrasados) */
+      var tope = 0; Object.keys(cuenta).forEach(function (v) { if (cuenta[v] > tope) tope = cuenta[v]; });
+      ix.filter(function (i) { var v = hm(items[i].hora); return !items[i].jugado && v !== null && v <= min; }).slice(0, tope).forEach(function (i) { out[i] = 'juego'; });
     });
     return out;
   }
