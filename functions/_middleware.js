@@ -117,5 +117,10 @@ async function armar(ctx) {
   h2.set('content-type', 'text/html; charset=utf-8');
   h2.set('cache-control', 'public, max-age=0, must-revalidate');
   h2.delete('content-length'); h2.delete('etag');
+  h2.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  h2.set('x-frame-options', 'SAMEORIGIN');
+  h2.set('x-content-type-options', 'nosniff');
+  h2.set('referrer-policy', 'strict-origin-when-cross-origin');
+  h2.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: h2 });
 }
