@@ -731,6 +731,8 @@ body.mc-abierto{overflow:hidden}
   t.querySelectorAll('.t-pie .btn,.t-pie .t-precio').forEach(function(b){b.remove()});t.querySelectorAll('[data-insc],[data-gest]').forEach(function(b){b.remove()});
   var a=document.createElement('a');a.className='btn verde';a.href=t.dataset.ver||('#torneo/'+t.dataset.id);a.textContent='Ver torneo';t.querySelector('.t-pie').appendChild(a);
   t.hidden=false;jug.appendChild(t)}else n++});
+  /* Torneos jugados: el más reciente primero (mismo finde: queda el orden de la página). */
+  Array.prototype.map.call(jug.children,function(t,i){return [t,i]}).sort(function(a,b){return (b[0].dataset.fin||'').localeCompare(a[0].dataset.fin||'')||a[1]-b[1]}).forEach(function(x){jug.appendChild(x[0])});
   if(jug.children.length)document.getElementById('jugados').hidden=false;
   if(!n)document.getElementById('torneos-vacio').hidden=false;})();
 </script>
