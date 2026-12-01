@@ -99,6 +99,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .cats button:active{background:var(--soft)}
 .cat-h{font:900 18px var(--display);text-transform:uppercase;margin:18px 0 8px}
 .ok-cat{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;max-width:528px;margin:0 auto;background:#0A0F0C;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.btn.ig{margin-top:12px;background:linear-gradient(45deg,#F58529,#DD2A7B 55%,#8134AF);color:#fff;border:0}
+.btn.ig:disabled{opacity:.6}#igMsg:empty{display:none}.btn.ig.listo{background:#0E7A45;opacity:1}
 .btn.borrar{margin-top:10px;background:transparent;color:#e5484d;border:2px solid #e5484d;box-shadow:none}
 </style>
 <style id="movil">
@@ -168,7 +170,9 @@ img,video{max-width:100%}
       <div class="placa" id="placa" hidden>
         <span class="done">Listo, ya está en la página.</span>
         <img id="placaImg" alt="Placa del resultado para Instagram">
-        <a class="btn" id="bajar" download="resultado.jpg">Guardar placa</a>
+        <button class="btn ig" id="subirIG" type="button" hidden>Subir a Instagram</button>
+        <p class="msg" id="igMsg" role="status"></p>
+        <a class="btn sec" id="bajar" download="resultado.jpg">Guardar placa</a>
         <button class="btn sec" id="otro">Cargar otro partido</button>
       </div>
     </div>
@@ -363,8 +367,28 @@ $('guardar').onclick=async()=>{
       $('msg').textContent='';
     }
     $('placa').hidden=false;$('placaImg').hidden=!conPlaca;$('bajar').hidden=!conPlaca;
+    igPreparar(conPlaca);
   }catch(e){$('msg').className='msg err';$('msg').textContent='No se pudo guardar. Revisá internet y probá de nuevo.'}
   finally{$('guardar').disabled=false}
+};
+
+/* ---------- subir la placa a la historia de Instagram del Complejo (01/12/2026) ----------
+   Solo con la clave del Complejo o la de Organización. La publica /api/historia (Cloudflare) con la app de Meta "Placas Ramirez Padel".
+   Si se toca dos veces con la misma placa, no se publica dos veces. */
+const IG_SEDES=['complejo','todas'];
+function igPreparar(conPlaca){const b=$('subirIG'),ok=conPlaca&&org&&IG_SEDES.includes(org.sede);b.hidden=!ok;$('bajar').classList.toggle('sec',!!ok);b.disabled=false;b.classList.remove('listo');b.textContent='Subir a Instagram';$('igMsg').textContent='';$('igMsg').className='msg'}
+$('subirIG').onclick=async()=>{
+  const b=$('subirIG'),m=$('igMsg'),d=$('placaImg').src;if(!d||b.classList.contains('listo'))return;
+  b.disabled=true;b.textContent='Subiendo…';m.className='msg';m.textContent='Subiendo la placa a la historia del Complejo…';
+  const err={clave:'Tu sesión venció: salí y volvé a entrar.',sede:'Con esta clave no se puede subir a Instagram.',bloqueado:'Demasiados intentos. Esperá unos minutos.',imagen:'La placa no es válida. Volvé a armarla.',config:'Falta configurar la conexión con Instagram. Avisale a Axel.'};
+  try{
+    let j;
+    if(DEMO){await new Promise(r=>setTimeout(r,1200));j={ok:true}}
+    else{const blob=await fetch(d).then(r=>r.blob());
+      j=await fetch('/api/historia',{method:'POST',headers:{'content-type':'image/jpeg','x-clave':clave,'x-torneo':encodeURIComponent(catSel.torneo||''),'x-categoria':encodeURIComponent(catSel.categoria||''),'x-partido':encodeURIComponent(sel&&sel.id||'')},body:blob}).then(r=>r.json())}
+    if(!j.ok){b.disabled=false;b.textContent='Reintentar subir a Instagram';m.className='msg err';m.textContent=err[j.error]||'No se pudo subir a Instagram. Probá de nuevo o guardá la placa y mandala por WhatsApp.';return}
+    b.classList.add('listo');b.textContent='✓ Subida a Instagram';m.className='msg ok';m.textContent=j.ya?'Esta placa ya estaba subida.':(DEMO?'Vista previa: en la app real queda publicada en la historia del Complejo.':'Listo, ya está en la historia del Complejo.');
+  }catch(e){b.disabled=false;b.textContent='Reintentar subir a Instagram';m.className='msg err';m.textContent='No se pudo subir. Revisá internet y probá de nuevo.'}
 };
 
 /* ---------- placas ---------- */
