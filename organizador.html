@@ -305,12 +305,13 @@ function setAB(){if(!abLado)return -1;for(let i=0;i<3;i++){const a=$('s'+i+'0').
 function marcar(){const k=$('s00')?setAB():-1;for(let i=0;i<3;i++){const A=$('s'+i+'0'),B=$('s'+i+'1');if(!A)return;const a=A.value.trim(),b=B.value.trim();const mal=a!==''&&b!==''&&(isNaN(a)||isNaN(b)||(i===k?!Resultados.setParcial(i,+a,+b,NORMAL):!Resultados.setValido(i,+a,+b,NORMAL)));[A,B].forEach(x=>{x.classList.toggle('bad',mal);x.setAttribute('aria-invalid',mal)})}}
 $('score').addEventListener('input',e=>{marcar();$('msg').textContent='';saltar(e.target)});
 /* Al escribir un número que ya está completo, pasa solo al siguiente casillero:
-   sets de 0 a 7 al toque; súper tie-break cuando tiene 2 cifras o una cifra que no puede seguir (0, 2-9). */
+   sets de 0 a 7 al toque; súper tie-break cuando tiene 2 cifras o una cifra que no puede seguir (0, 4-9).
+   Con 1, 2 o 3 espera la segunda cifra (10-19, 20-29, 30), porque hay súper tie-breaks que pasan de 20 (ej. 22-20). */
 $('score').addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')e.target.select()});
 function saltar(el){
   const m=/^s(\d)(\d)$/.exec(el.id||'');if(!m)return;
   const i=+m[1],j=+m[2];el.value=el.value.replace(/\D/g,'');if((i<2||NORMAL)&&el.value.length>1)el.value=el.value.slice(-1);marcar();const v=el.value;if(v==='')return;
-  const listo=i<2||NORMAL?(v.length===1&&+v<=7):(v.length>=2||(v.length===1&&v!=='1'));
+  const listo=i<2||NORMAL?(v.length===1&&+v<=7):(v.length>=2||(v.length===1&&!'123'.includes(v)));
   if(!listo)return;
   if(j===0){$('s'+i+'1').focus();$('s'+i+'1').select();return}
   if(i===0){$('s10').focus();$('s10').select();return}
