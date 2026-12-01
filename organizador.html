@@ -202,7 +202,8 @@ function modo(t){document.documentElement.dataset.modo='complejo';const bl=$('ba
 /* /organizador?tour: la pantalla de entrada ya sale con la identidad del Tour (circuitos) */
 /* /organizador?demo: vista previa sin clave ni planilla (los resultados no se guardan en ningún lado) */
 const DEMO=/[?&]demo\b/.test(location.search);
-const LINK_TOUR=DEMO||/[?&]tour\b/.test(location.search);if(LINK_TOUR)modo(DEMO?'master':true);
+/* 01/12/2026: el ingreso del Tour (/organizador?tour, con elección de sede) queda apagado hasta que vuelva el circuito; solo la vista previa usa el selector */
+const LINK_TOUR=DEMO;if(LINK_TOUR)modo();
 /* En los circuitos cada sede tiene su ingreso: se elige la sede y se pone su clave.
    Aparecen las sedes con partidos en torneos del Tour (si no hay datos: Complejo y La Ruta). */
 const LOGOS_SEDE={complejo:LOGO,ruta:LOGO_RUTA};
@@ -213,7 +214,7 @@ function pintarSedes(lista){
   $('sedes').innerHTML=lista.map(k=>`<button type="button" class="sede" data-sede="${k}" aria-pressed="${k===sedeElegida}"><img src="${LOGOS_SEDE[k]}" alt=""><b>${{complejo:'Complejo',ruta:'La Ruta'}[k]}</b><small>${esc(SEDES[k])}</small></button>`).join('');
   $('sedes').querySelectorAll('.sede').forEach(b=>b.onclick=()=>{sedeElegida=b.dataset.sede;$('sedes').querySelectorAll('.sede').forEach(x=>x.setAttribute('aria-pressed',x===b));$('loginMsg').textContent='';$('clave').focus()});
 }
-if(LINK_TOUR){pintarSedes(['complejo','ruta']);
+if(LINK_TOUR){pintarSedes(['complejo']);
   if(!DEMO)fetch(URL_API+'?t='+Date.now()).then(r=>r.json()).then(j=>{const ks=new Set();(j.categorias||[]).filter(c=>c.tipo==='tour').forEach(c=>(c.partidos||[]).forEach(p=>ks.add((p.sede||'complejo').toLowerCase())));
     const orden=['complejo','ruta'].filter(k=>ks.has(k));if(orden.length)pintarSedes(orden)}).catch(()=>{});}
 
