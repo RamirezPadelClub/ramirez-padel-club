@@ -279,6 +279,9 @@ function doPost_(e) {
   if (d.accion === 'org_login') return orgLogin_(d);
   if (d.accion === 'resultado') return guardarResultado_(d);
   if (d.accion === 'sugerencia') return sugerencia_(d);
+  if (d.accion === 'cat_ver') return catVer_(d);
+  if (d.accion === 'cat_mover') return catMover_(d);
+  if (d.accion === 'cat_agregar') return catAgregar_(d);
 
   const j1 = limpio_(d.jugador_1), j2 = limpio_(d.jugador_2);
   const tel = String(d.telefono || '').replace(/[^\d+]/g, '').slice(0, 20);
@@ -811,4 +814,123 @@ function controlCategoria_(categoria, j1, j2) {
     console.error(e);
     return { marca: 'Consultar: no se pudo revisar la categoría' };
   }
+}
+
+
+/* ===== Categorías desde la app de organizadores (solo con la clave de Organización) =====
+   Subir / bajar un jugador de categoría y agregar jugadores nuevos al LISTADO POR CATEGORÍA.
+   Mantiene el orden alfabético de cada columna y, al agregar, borra los avisos "Consultar: no figura en el listado"
+   de Inscripciones que quedan resueltos. La página (sección Categorías) lo muestra sola. */
+function catAuth_(d) {
+  const o = orgPorClave_(d.clave);
+  if (o.error) return o;
+  if (o.sede !== 'todas') return { error: 'permiso' };
+  return o;
+}
+function catClave_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+function catHoja_(hoja) {
+  const h = String(hoja || '').toUpperCase();
+  if (h !== 'DAMAS' && h !== 'CABALLEROS') return null;
+  return SpreadsheetApp.openById(LISTADO_ID).getSheetByName(h);
+}
+/* Columnas de categorías de una hoja: [{j (0 base), cat, jug: [nombres]}] */
+function catCols_(sh) {
+  const v = sh.getDataRange().getValues();
+  const cab = v[0] || [];
+  const cols = [];
+  cab.forEach((h, j) => {
+    const cat = parseInt(String(h), 10);
+    if (!cat) return;
+    const jug = [];
+    for (let i = 1; i < v.length; i++) { const n = String(v[i][j] || '').trim(); if (n) jug.push(n); }
+    cols.push({ j, cat, jug });
+  });
+  return cols;
+}
+function catAvisos_() {
+  const sh = libro_().getSheetByName(H_INSC);
+  if (!sh) return [];
+  const v = sh.getDataRange().getValues();
+  const H = v[0].map((x) => String(x).trim());
+  const ix = (k) => H.indexOf(k);
+  const out = [];
+  for (let i = 1; i < v.length; i++) {
+    const ctl = String(v[i][ix('control')] || '');
+    const m = ctl.match(/^Consultar: no figura en el listado: (.+)$/);
+    if (!m || String(v[i][ix('estado')]) === 'Baja' || String(v[i][ix('baja')] || '').trim()) continue;
+    out.push({ fila: i + 1, torneo: String(v[i][ix('torneo')]), categoria: String(v[i][ix('categoria')]),
+      pareja: String(v[i][ix('jugador_1')]) + ' – ' + String(v[i][ix('jugador_2')]), faltan: m[1].split(/\s*,\s*/).filter(Boolean) });
+  }
+  return out;
+}
+function catVer_(d) {
+  const o = catAuth_(d);
+  if (o.error) return json_({ ok: false, error: o.error });
+  const out = { ok: true, avisos: catAvisos_() };
+  ['DAMAS', 'CABALLEROS'].forEach((h) => { const sh = catHoja_(h); out[h] = sh ? catCols_(sh).map((c) => ({ cat: c.cat, jug: c.jug })) : []; });
+  return json_(out);
+}
+function catInsertar_(sh, col, nombre) {
+  const k = catClave_(nombre);
+  let i = col.jug.findIndex((x) => catClave_(x).localeCompare(k, 'es') > 0);
+  if (i < 0) i = col.jug.length;
+  const largo = Math.max.apply(null, catCols_(sh).map((c) => c.jug.length));
+  if (sh.getMaxRows() < largo + 5) sh.insertRowsAfter(sh.getMaxRows(), 20);
+  const r = sh.getRange(i + 2, col.j + 1);
+  r.insertCells(SpreadsheetApp.Dimension.ROWS);
+  sh.getRange(i + 2, col.j + 1).setValue(nombre);
+}
+function catMover_(d) {
+  const o = catAuth_(d);
+  if (o.error) return json_({ ok: false, error: o.error });
+  const sh = catHoja_(d.hoja);
+  const a = parseInt(d.a, 10);
+  if (!sh || !a) return json_({ ok: false, error: 'datos' });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const cols = catCols_(sh);
+    const k = catClave_(d.nombre);
+    const de = cols.find((c) => c.jug.some((x) => catClave_(x) === k));
+    const dest = cols.find((c) => c.cat === a);
+    if (!de) return json_({ ok: false, error: 'no_esta' });
+    if (!dest) return json_({ ok: false, error: 'sin_categoria' });
+    if (de.cat === a) return json_({ ok: true, nombre: d.nombre, de: de.cat, a });
+    const nombre = de.jug.find((x) => catClave_(x) === k);
+    const fila = de.jug.findIndex((x) => catClave_(x) === k) + 2;
+    sh.getRange(fila, de.j + 1).deleteCells(SpreadsheetApp.Dimension.ROWS);
+    catInsertar_(sh, catCols_(sh).find((c) => c.cat === a), nombre);
+    CacheService.getScriptCache().remove('listado_cat');
+    return json_({ ok: true, nombre, de: de.cat, a });
+  } finally { lock.releaseLock(); }
+}
+function catAgregar_(d) {
+  const o = catAuth_(d);
+  if (o.error) return json_({ ok: false, error: o.error });
+  const sh = catHoja_(d.hoja);
+  const cat = parseInt(d.cat, 10);
+  const nombre = txt_(d.nombre, 60).toLocaleUpperCase('es');
+  if (!sh || !cat || nombre.split(' ').length < 2) return json_({ ok: false, error: 'datos' });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const cols = catCols_(sh);
+    const k = catClave_(nombre);
+    const ya = cols.find((c) => c.jug.some((x) => catClave_(x) === k));
+    if (ya) return json_({ ok: false, error: 'ya_esta', cat: ya.cat });
+    const dest = cols.find((c) => c.cat === cat);
+    if (!dest) return json_({ ok: false, error: 'sin_categoria' });
+    catInsertar_(sh, dest, nombre);
+    CacheService.getScriptCache().remove('listado_cat');
+    return json_({ ok: true, nombre, cat, resueltos: catLimpiarAvisos_() });
+  } finally { lock.releaseLock(); }
+}
+/* Borra el aviso "Consultar" de las inscripciones cuyos jugadores ya figuran todos en el listado */
+function catLimpiarAvisos_() {
+  const sh = libro_().getSheetByName(H_INSC);
+  const L = listadoCat_();
+  const col = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map((x) => String(x).trim()).indexOf('control') + 1;
+  let n = 0;
+  catAvisos_().forEach((a) => {
+    if (a.faltan.every((j) => buscarCat_(L, 'DAMAS', j) || buscarCat_(L, 'CABALLEROS', j))) { sh.getRange(a.fila, col).setValue(''); n++; }
+  });
+  return n;
 }
