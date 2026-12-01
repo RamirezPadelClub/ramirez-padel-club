@@ -80,6 +80,25 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .sede{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;min-height:44px}
 .sede img{width:46px;height:46px;object-fit:contain}.sede b{font:800 13px/1.1 var(--display);text-transform:uppercase}.sede small{font-size:11px;color:var(--muted)}
 .sede[aria-pressed="true"]{border-color:var(--green);box-shadow:0 0 0 2px var(--green);background:var(--soft)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{border:0;background:transparent;border-radius:9px;padding:9px;font:700 14px var(--body);cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--green);color:var(--on)}
+.cq{width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--fg);font:600 16px var(--body);margin-bottom:10px}
+.jg{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+.jg .n{flex:1;min-width:0}.jg .n b{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.jg .n small{color:var(--muted);font-size:12px}
+.mv{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 9px;font:700 12px var(--body);cursor:pointer;color:var(--fg);line-height:1.1;text-align:center}
+.mv small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.mv.baja{border-color:var(--green)}
+.av{border:1.5px solid #e5484d;background:rgba(229,72,77,.06);border-radius:12px;padding:12px;margin-bottom:10px}
+.av b{display:block;font-size:15px}.av small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+.sx{display:inline-flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:8px}
+.sx button{border:0;background:transparent;padding:7px 12px;font:700 13px var(--body);cursor:pointer;color:var(--muted)}
+.sx button[aria-pressed="true"]{background:var(--green);color:var(--on)}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats button{min-width:44px;height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel);font:900 16px var(--display);cursor:pointer;color:var(--fg)}
+.cats button:active{background:var(--soft)}
+.cat-h{font:900 18px var(--display);text-transform:uppercase;margin:18px 0 8px}
+.ok-cat{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;max-width:528px;margin:0 auto;background:#0A0F0C;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .btn.borrar{margin-top:10px;background:transparent;color:#e5484d;border:2px solid #e5484d;box-shadow:none}
 </style>
 <style id="movil">
@@ -107,6 +126,22 @@ img,video{max-width:100%}
       <input id="clave" class="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
       <button class="btn" id="entrar">Entrar</button>
       <p class="msg" id="loginMsg" role="status"></p>
+    </div>
+  </section>
+
+  <div class="tabs" id="tabs" hidden role="group" aria-label="Sección"><button type="button" data-t="vLista" aria-pressed="true">Resultados</button><button type="button" data-t="vCat" aria-pressed="false">Categorías</button></div>
+  <section id="vCat" hidden>
+    <div id="catOk" class="ok-cat" role="status" hidden></div>
+    <div id="avisos"></div>
+    <h2 class="cat-h">Subir o bajar de categoría</h2>
+    <input id="qCat" class="cq" type="search" placeholder="Buscá el jugador por apellido" autocomplete="off" aria-label="Buscar jugador">
+    <div id="resCat"><p class="vacio">Escribí al menos 3 letras.</p></div>
+    <h2 class="cat-h">Agregar jugador nuevo</h2>
+    <div class="card">
+      <input id="nNom" class="cq" placeholder="Apellido y nombre" autocomplete="off" aria-label="Apellido y nombre">
+      <div class="sx" id="nSx" role="group" aria-label="Damas o caballeros"><button type="button" data-h="DAMAS" aria-pressed="false">Damas</button><button type="button" data-h="CABALLEROS" aria-pressed="true">Caballeros</button></div>
+      <div class="cats" id="nCats" aria-label="Categoría"></div>
+      <p class="msg" id="nMsg" role="status"></p>
     </div>
   </section>
 
@@ -153,14 +188,17 @@ let org=null,clave='',datos=null,catSel=null,C=null,sel=null,foto=null;
 try{const g=JSON.parse(sessionStorage.getItem('org')||'null');if(g){org=g.org;clave=g.clave}}catch(e){}
 
 function post(body){return fetch(URL_API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json())}
-function vista(id){['vLogin','vLista','vCarga'].forEach(v=>$(v).hidden=v!==id);window.scrollTo(0,0)}
+function vista(id){['vLogin','vLista','vCarga','vCat'].forEach(v=>$(v).hidden=v!==id);$('tabs').hidden=!(org&&org.sede==='todas'&&(id==='vLista'||id==='vCat'));$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===id));window.scrollTo(0,0)}
 /* Tipo de placa e identidad de cada torneo: tour (2027), master (Máster Final, identidad 2026), conj (en conjunto con La Ruta) o complejo */
 /* Logo de la barra: el de la sede con la que entró el planillero (Complejo o La Ruta) */
-function logoSede(){const s=org&&org.sede;if(s==='todas')return 'img/marca-tour26.png';return s==='ruta'?'img/logo-laruta-fondo.png':'img/logo-complejo.png'}
-function tipoDe(cat){if(!cat)return 'complejo';const t=String(cat.tipo||'').toLowerCase();if(t==='master'||/^master-/.test(cat.torneo))return 'master';if(t==='conjunto'||t==='conj'||/^8(dam|cab)-/.test(cat.torneo))return 'conj';return t==='tour'?'master':'complejo'}
+function logoSede(){const s=org&&org.sede;return s==='ruta'?'img/logo-laruta-fondo.png':'img/logo-complejo.png'}
+/* 01/12/2026: todos los torneos van con la identidad del Complejo (también la placa) */
+function tipoDe(cat){return 'complejo'}
+function tipoDeViejo(cat){if(!cat)return 'complejo';const t=String(cat.tipo||'').toLowerCase();if(t==='master'||/^master-/.test(cat.torneo))return 'master';if(t==='conjunto'||t==='conj'||/^8(dam|cab)-/.test(cat.torneo))return 'conj';return t==='tour'?'master':'complejo'}
 /* Hasta presentar la temporada 2027, el Tour se muestra con la identidad 2026 (sin el escudo nuevo) */
 const TOUR26='img/marca-tour26.png';
-function modo(t){if(t===true||t==='tour')t='master';if(!t)t='complejo';const tour=t==='master';document.documentElement.dataset.modo=t;const bl=$('barLogo');bl.src=org?logoSede():(tour?TOUR26:LOGO);bl.classList.toggle('marca',org?org.sede==='todas':tour);const li=document.querySelector('.login img');li.src=tour?TOUR26:LOGO;li.classList.toggle('marca',tour);li.alt=tour?'Ramirez Pádel Tour':'Escudo del Complejo Ramirez Padel Club'}
+/* 01/12/2026: la app es solo del Complejo: siempre con la identidad de Ramírez Pádel Club (las placas siguen según el torneo) */
+function modo(t){document.documentElement.dataset.modo='complejo';const bl=$('barLogo');bl.src=org?logoSede():LOGO;bl.classList.remove('marca');const li=document.querySelector('.login img');li.src=LOGO;li.classList.remove('marca');li.alt='Escudo del Complejo Ramirez Padel Club'}
 /* /organizador?tour: la pantalla de entrada ya sale con la identidad del Tour (circuitos) */
 /* /organizador?demo: vista previa sin clave ni planilla (los resultados no se guardan en ningún lado) */
 const DEMO=/[?&]demo\b/.test(location.search);
@@ -211,7 +249,7 @@ async function cargar(){
   datos._cats=cats;if(prev&&cats[prev])$('cat').value=prev;
 }
 async function arrancar(){
-  $('salir').hidden=false;$('barT').textContent=SEDES[org.sede]||org.nombre;$('barLogo').src=logoSede();$('barLogo').classList.toggle('marca',org.sede==='todas');$('barS').textContent='Carga de resultados';
+  $('salir').hidden=false;$('barT').textContent=SEDES[org.sede]||org.nombre;$('barLogo').src=logoSede();$('barLogo').classList.remove('marca');$('barS').textContent='Carga de resultados';
   vista('vLista');$('lista').innerHTML='<p class="vacio">Cargando partidos…</p>';
   try{await cargar();pintarLista()}catch(e){$('lista').innerHTML='<p class="vacio">No se pudieron cargar los partidos. <button class="btn sec" id="re">Reintentar</button></p>';$('re').onclick=arrancar}
 }
@@ -436,6 +474,75 @@ function demoDatos(){
     partidos.push({fase:'Final',dia:'Domingo',hora:'22:00',p1:'Ganador '+(id-1),p2:'Ganador '+id,resultado:'',ganador:'',id:String(++id),sede:'complejo'});
     out.push({torneo:t,categoria:cat,nombre:nom,tipo:t.startsWith('master')?'master':'conjunto',zonas:[{zona:'A',parejas:pa.slice(0,3)},{zona:'B',parejas:pa.slice(3,6)}],partidos,inscriptos:[]})});
   return out;
+}
+
+/* ---------- categorías (solo con la clave de Organización) ---------- */
+let LIST=null,nHoja='CABALLEROS';
+const catKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+const HN={DAMAS:'Damas',CABALLEROS:'Caballeros'};
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.t==='vCat'){vista('vCat');$('barS').textContent='Categorías';catCargar()}else{vista('vLista');$('barS').textContent='Carga de resultados';modo(tipoDe(catSel))}});
+function catPost(body){return DEMO?Promise.resolve(demoCat(body)):post(Object.assign({clave},body))}
+async function catCargar(){
+  modo('complejo');
+  if(!LIST){$('resCat').innerHTML='<p class="vacio">Cargando el listado…</p>'}
+  try{const j=await catPost({accion:'cat_ver'});if(!j.ok)throw j;LIST=j;catPintar()}
+  catch(e){$('resCat').innerHTML='<p class="vacio">'+(e&&e.error==='permiso'?'Esta sección es solo para la clave de Organización.':'No se pudo cargar el listado. Probá de nuevo.')+'</p>'}
+}
+function catDe(nombre){const k=catKey(nombre),r=[];['DAMAS','CABALLEROS'].forEach(h=>(LIST[h]||[]).forEach(c=>{const n=c.jug.find(x=>catKey(x)===k);if(n)r.push({h,cat:c.cat,n})}));return r}
+function catsDe(h){return (LIST&&LIST[h]||[]).map(c=>c.cat).sort((a,b)=>a-b)}
+let catT=0;function catOk(t){const e=$('catOk');e.textContent=t;e.hidden=!t;clearTimeout(catT);if(t)catT=setTimeout(()=>e.hidden=true,6000)}
+function catPintar(){
+  /* avisos de inscripciones con jugadores que no figuran */
+  const av=(LIST.avisos||[]);let h='';
+  av.forEach((a,ai)=>a.faltan.forEach((nm,ni)=>{if(catDe(nm).length)return;const hz=/damas/i.test(a.categoria)?'DAMAS':'CABALLEROS';
+    h+=`<div class="av" data-a="${ai}" data-n="${ni}" data-h="${hz}"><b>${esc(nm)}</b><small>No figura en el listado · ${esc(a.categoria)}${fechaT(a.torneo)} · ${esc(a.pareja)}</small><div class="sx">${['DAMAS','CABALLEROS'].map(x=>`<button type="button" data-h="${x}" aria-pressed="${x===hz}">${HN[x]}</button>`).join('')}</div><div class="cats">${catsDe(hz).map(c=>`<button type="button" data-c="${c}">${c}ª</button>`).join('')}</div></div>`}));
+  $('avisos').innerHTML=h?'<h2 class="cat-h" style="margin-top:0">Avisos de inscripciones</h2>'+h:'';
+  $('avisos').querySelectorAll('.av').forEach(d=>{
+    d.querySelectorAll('.sx button').forEach(b=>b.onclick=()=>{d.dataset.h=b.dataset.h;d.querySelectorAll('.sx button').forEach(x=>x.setAttribute('aria-pressed',x===b));d.querySelector('.cats').innerHTML=catsDe(b.dataset.h).map(c=>`<button type="button" data-c="${c}">${c}ª</button>`).join('');enlazar()});
+    const enlazar=()=>d.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>catAgregar(LIST.avisos[d.dataset.a].faltan[d.dataset.n],d.dataset.h,+b.dataset.c,b));enlazar()});
+  catBuscar();catNuevo();
+}
+function catBuscar(){
+  const q=catKey($('qCat').value);if(!LIST)return;
+  if(q.length<3){$('resCat').innerHTML='<p class="vacio">Escribí al menos 3 letras.</p>';return}
+  const ws=q.split(' '),r=[];
+  ['DAMAS','CABALLEROS'].forEach(h=>(LIST[h]||[]).forEach(c=>c.jug.forEach(n=>{const k=catKey(n);if(ws.every(w=>k.includes(w)))r.push({h,cat:c.cat,n})})));
+  r.sort((a,b)=>catKey(a.n).localeCompare(catKey(b.n),'es'));
+  $('resCat').innerHTML=r.length?r.slice(0,40).map((x,i)=>{const cs=catsDe(x.h),baja=cs.includes(x.cat+1),sube=cs.includes(x.cat-1);
+    return `<div class="jg"><span class="n"><b>${esc(x.n)}</b><small>${HN[x.h]} · ${x.cat}ª</small></span>${sube?`<button type="button" class="mv" data-i="${i}" data-a="${x.cat-1}">↑ Subir<small>a ${x.cat-1}ª</small></button>`:''}${baja?`<button type="button" class="mv baja" data-i="${i}" data-a="${x.cat+1}">↓ Bajar<small>a ${x.cat+1}ª</small></button>`:''}</div>`}).join(''):'<p class="vacio">No figura en el listado. Podés agregarlo abajo.</p>';
+  $('resCat').querySelectorAll('.mv').forEach(b=>b.onclick=()=>catMover(r[b.dataset.i],+b.dataset.a,b));
+}
+$('qCat').addEventListener('input',catBuscar);
+async function catMover(x,a,b){
+  $('resCat').querySelectorAll('.mv').forEach(z=>z.disabled=true);b.textContent='Guardando…';
+  try{const j=await catPost({accion:'cat_mover',hoja:x.h,nombre:x.n,a});if(!j.ok)throw j;
+    const de=LIST[x.h].find(c=>c.cat===x.cat),dest=LIST[x.h].find(c=>c.cat===a);de.jug=de.jug.filter(n=>catKey(n)!==catKey(x.n));dest.jug.push(x.n);dest.jug.sort((p,q)=>catKey(p).localeCompare(catKey(q),'es'));
+    catOk('Listo: '+x.n+' pasó de '+x.cat+'ª a '+a+'ª '+HN[x.h]+'. Ya se ve en la página.');catBuscar()}
+  catch(e){catOk('No se pudo cambiar. Probá de nuevo.');catBuscar()}
+}
+async function catAgregar(nombre,h,cat,b){
+  if(b){b.disabled=true;b.textContent='…'}
+  try{const j=await catPost({accion:'cat_agregar',hoja:h,nombre,cat});
+    if(!j.ok){if(j.error==='ya_esta'){catOk(nombre+' ya figura en '+j.cat+'ª '+HN[h]+'.');}else if(j.error==='datos'){catOk('Poné apellido y nombre.')}else throw j;if(b)catPintar();return false}
+    const dest=LIST[h].find(c=>c.cat===cat);dest.jug.push(j.nombre);dest.jug.sort((p,q)=>catKey(p).localeCompare(catKey(q),'es'));
+    if(j.resueltos)LIST.avisos=LIST.avisos.filter(a=>!a.faltan.every(n=>catDe(n).length));
+    catOk('Listo: '+j.nombre+' quedó en '+cat+'ª '+HN[h]+'.'+(j.resueltos?' Se borró el aviso de la inscripción.':'')+' Ya se ve en la página.');catPintar();return true}
+  catch(e){catOk('No se pudo agregar. Probá de nuevo.');catPintar();return false}
+}
+function catNuevo(){
+  $('nSx').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.h===nHoja);b.onclick=()=>{nHoja=b.dataset.h;catNuevo()}});
+  $('nCats').innerHTML=catsDe(nHoja).map(c=>`<button type="button" data-c="${c}">${c}ª</button>`).join('');
+  $('nCats').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const nm=$('nNom').value.trim();if(nm.split(/\s+/).length<2){$('nMsg').className='msg err';$('nMsg').textContent='Escribí apellido y nombre, después tocá la categoría.';return}$('nMsg').textContent='';if(await catAgregar(nm,nHoja,+b.dataset.c,null))$('nNom').value=''});
+}
+/* vista previa: listado de ejemplo, no se guarda nada */
+function demoCat(b){
+  if(!window.DEMO_CAT){const col=(cat,j)=>({cat,jug:j});window.DEMO_CAT={ok:true,
+    CABALLEROS:[col(2,['BARDOU FEDERICO']),col(3,['BALBI ENZO','CARDENAL VALENTIN']),col(4,['ACOSTA AXEL','FARIAS GASTON','GAREIS ARIEL']),col(5,['ESCUDERO NICOLAS','FERNANDEZ GERMAN']),col(6,['ARNAU EDUARDO','FARIAS MATIAS']),col(7,['CARABALLO AGUSTIN','HERGERT FACUNDO']),col(8,['CUELLO WALTER','NAIVERT JAIR'])],
+    DAMAS:[col(3,['VIOLA ANA']),col(4,['UHRICH PAULA']),col(5,['KOLAR FLAVIA']),col(6,['ALMEIDA EMILIA','CABROL LUZ']),col(7,['HEFFELE CARLA','LEIVA AGUSTINA']),col(8,['ABEL DALILA','POPP MILAGROS'])],
+    avisos:[{fila:105,torneo:'t-0406dic',categoria:'Caballeros +15',pareja:'De Los Santos Fernando – Rojas De Los Santos Lorenzo',faltan:['De Los Santos Fernando','Rojas De Los Santos Lorenzo']}]}}
+  const D=window.DEMO_CAT;if(!b||b.accion==='cat_ver')return JSON.parse(JSON.stringify(D));
+  if(b.accion==='cat_mover')return{ok:true};
+  if(b.accion==='cat_agregar'){const n=String(b.nombre).toUpperCase();const ya=[].concat(...D[b.hoja].map(c=>c.jug.map(x=>({x,c:c.cat})))).find(o=>o.x===n);if(ya)return{ok:false,error:'ya_esta',cat:ya.c};D[b.hoja].find(c=>c.cat===b.cat).jug.push(n);const r0=D.avisos.length;D.avisos=D.avisos.filter(a=>!a.faltan.every(f=>[].concat(...['DAMAS','CABALLEROS'].map(h=>D[h].flatMap(c=>c.jug))).includes(f.toUpperCase())));return{ok:true,nombre:n,cat:b.cat,resueltos:r0-D.avisos.length}}
 }
 if(DEMO){org=null;try{sessionStorage.removeItem('org')}catch(e){}$('clave').hidden=true;document.querySelector('label[for=clave]').hidden=true;$('loginSub').textContent='Vista previa: elegí una sede y tocá Entrar (no hace falta clave).'}
 if(org)arrancar();else vista('vLogin');
