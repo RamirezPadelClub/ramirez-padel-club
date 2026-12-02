@@ -317,6 +317,7 @@ function doPost_(e) {
   if (d.accion === 'cat_ver') return catVer_(d);
   if (d.accion === 'cat_mover') return catMover_(d);
   if (d.accion === 'cat_agregar') return catAgregar_(d);
+  if (d.accion === 'cat_revisado') return catRevisado_(d);
 
   const j1 = limpio_(d.jugador_1), j2 = limpio_(d.jugador_2);
   /* Un WhatsApp por jugador (telefono_1 y telefono_2); la página vieja mandaba uno solo (telefono) */
@@ -948,7 +949,7 @@ function catAvisos_() {
   const out = [];
   for (let i = 1; i < v.length; i++) {
     const ctl = String(v[i][ix('control')] || '');
-    const m = ctl.match(/^Consultar: no figura en el listado: (.+)$/);
+    const m = ctl.match(/^Consultar: no figura en el listado: (.+?)(?: · NUEVO en el listado: .*)?$/);
     if (!m || String(v[i][ix('estado')]) === 'Baja' || String(v[i][ix('baja')] || '').trim()) continue;
     out.push({ fila: i + 1, torneo: String(v[i][ix('torneo')]), categoria: String(v[i][ix('categoria')]),
       pareja: String(v[i][ix('jugador_1')]) + ' – ' + String(v[i][ix('jugador_2')]), faltan: m[1].split(/\s*,\s*/).filter(Boolean) });
@@ -958,7 +959,7 @@ function catAvisos_() {
 function catVer_(d) {
   const o = catAuth_(d);
   if (o.error) return json_({ ok: false, error: o.error });
-  const out = { ok: true, avisos: catAvisos_() };
+  const out = { ok: true, avisos: catAvisos_(), nuevos: catNuevos_() };
   ['DAMAS', 'CABALLEROS'].forEach((h) => { const sh = catHoja_(h); out[h] = sh ? catCols_(sh).map((c) => ({ cat: c.cat, jug: c.jug })) : []; });
   return json_(out);
 }
@@ -1013,6 +1014,44 @@ function catAgregar_(d) {
     catInsertar_(sh, dest, nombre);
     CacheService.getScriptCache().remove('listado_cat');
     return json_({ ok: true, nombre, cat, resueltos: catLimpiarAvisos_() });
+  } finally { lock.releaseLock(); }
+}
+/* Jugadores nuevos que se agregaron solos al inscribirse (aviso "NUEVO en el listado" en control), para revisar su categoría */
+const RE_NUEVO = /NUEVO en el listado: (.+?)\. Revisar categoría/;
+function catNuevos_() {
+  const sh = libro_().getSheetByName(H_INSC);
+  if (!sh) return [];
+  const v = sh.getDataRange().getValues();
+  const H = v[0].map((x) => String(x).trim());
+  const ix = (k) => H.indexOf(k);
+  const out = [];
+  for (let i = 1; i < v.length; i++) {
+    const m = String(v[i][ix('control')] || '').match(RE_NUEVO);
+    if (!m || String(v[i][ix('estado')]) === 'Baja' || String(v[i][ix('baja')] || '').trim()) continue;
+    const jug = [];
+    m[1].replace(/([^,(]+?) \((\d)ª (Damas|Caballeros), lo eligió al inscribirse\)/g, (_, n, c, h) => { jug.push({ n: n.trim(), cat: Number(c), hoja: h.toUpperCase() }); return ''; });
+    out.push({ fila: i + 1, torneo: String(v[i][ix('torneo')]), categoria: String(v[i][ix('categoria')]),
+      pareja: String(v[i][ix('jugador_1')]) + ' – ' + String(v[i][ix('jugador_2')]), jug });
+  }
+  return out;
+}
+/* Da por revisado el aviso NUEVO de una inscripción (lo borra de la columna control; deja cualquier otro aviso) */
+function catRevisado_(d) {
+  const o = catAuth_(d);
+  if (o.error) return json_({ ok: false, error: o.error });
+  const fila = parseInt(d.fila, 10);
+  if (!fila || fila < 2) return json_({ ok: false, error: 'datos' });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = libro_().getSheetByName(H_INSC);
+    const H = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map((x) => String(x).trim());
+    const fil = sh.getRange(fila, 1, 1, H.length).getValues()[0];
+    const pareja = String(fil[H.indexOf('jugador_1')]) + ' – ' + String(fil[H.indexOf('jugador_2')]);
+    const ctl = String(fil[H.indexOf('control')] || '');
+    if (!RE_NUEVO.test(ctl) || (d.pareja && d.pareja !== pareja)) return json_({ ok: false, error: 'cambio' });
+    const resto = ctl.replace(/(?: · )?NUEVO en el listado: .+?\. Revisar categoría/, '').trim();
+    sh.getRange(fila, H.indexOf('control') + 1).setValue(resto);
+    return json_({ ok: true });
   } finally { lock.releaseLock(); }
 }
 /* Borra el aviso "Consultar" de las inscripciones cuyos jugadores ya figuran todos en el listado */
