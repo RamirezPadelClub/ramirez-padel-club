@@ -815,13 +815,13 @@ body.mc-abierto{overflow:hidden}
   var FR={
     base:{op:[['Viernes 14 a 00 hs','<b>Viernes</b> 14:00 a 00:00'],['Sábado mañana 9 a 13 hs','<b>Sábado mañana</b> 9:00 a 13:00'],['Sábado siesta/tarde 13 a 18 hs','<b>Sábado siesta/tarde</b> 13:00 a 18:00'],['Sábado noche 18 a 00 hs','<b>Sábado noche</b> 18:00 a 00:00']],
       regla:'al menos dos franjas del sábado, o el viernes completo'},
-    /* Torneos del complejo: franjas con turnos reales (cada 1 h); cada pareja marca las 3 franjas y en cada una elige desde qué turno y, si quiere, su último partido. */
-    complejo:{min:3,op:[['Viernes desde 16 hs','<b>Viernes</b> desde las 16:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 16 hs','<b>Sábado tarde/noche</b> desde las 16:00']],
-      turnos:[['Viernes','Viernes','16:00','23:00'],['Sábado mañana','Sábado mañana','8:30','11:30'],['Sábado tarde','Sábado tarde/noche','16:00','23:00']],
-      regla:'las 3 franjas horarias'},
-    verano:{min:3,op:[['Viernes desde 17 hs','<b>Viernes</b> desde las 17:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 17 hs','<b>Sábado tarde/noche</b> desde las 17:00']],
-      turnos:[['Viernes','Viernes','17:00','23:00'],['Sábado mañana','Sábado mañana','8:30','11:30'],['Sábado tarde','Sábado tarde/noche','17:00','23:00']],
-      regla:'las 3 franjas horarias'}
+    /* Torneos del complejo: 5 franjas con turnos reales (cada 1 h); cada pareja marca al menos 3 y en cada una elige desde qué turno y, si quiere, su último partido. */
+    complejo:{min:3,op:[["Viernes tarde 16 a 19 hs", "<b>Viernes tarde</b> 16 a 19"], ["Viernes noche 20 a 23 hs", "<b>Viernes noche</b> 20 a 23"], ["Sábado mañana 8:30 a 11:30 hs", "<b>Sábado mañana</b> 8:30 a 11:30"], ["Sábado tarde 16 a 19 hs", "<b>Sábado tarde</b> 16 a 19"], ["Sábado noche 20 a 23 hs", "<b>Sábado noche</b> 20 a 23"]],
+      turnos:[["Viernes tarde", "Viernes tarde", "16:00", "19:00"], ["Viernes noche", "Viernes noche", "20:00", "23:00"], ["Sábado mañana", "Sábado mañana", "8:30", "11:30"], ["Sábado tarde", "Sábado tarde", "16:00", "19:00"], ["Sábado noche", "Sábado noche", "20:00", "23:00"]],
+      regla:'al menos 3 de las 5 franjas horarias'},
+    verano:{min:3,op:[["Viernes tarde 17 a 19 hs", "<b>Viernes tarde</b> 17 a 19"], ["Viernes noche 20 a 23 hs", "<b>Viernes noche</b> 20 a 23"], ["Sábado mañana 8:30 a 11:30 hs", "<b>Sábado mañana</b> 8:30 a 11:30"], ["Sábado tarde 17 a 19 hs", "<b>Sábado tarde</b> 17 a 19"], ["Sábado noche 20 a 23 hs", "<b>Sábado noche</b> 20 a 23"]],
+      turnos:[["Viernes tarde", "Viernes tarde", "17:00", "19:00"], ["Viernes noche", "Viernes noche", "20:00", "23:00"], ["Sábado mañana", "Sábado mañana", "8:30", "11:30"], ["Sábado tarde", "Sábado tarde", "17:00", "19:00"], ["Sábado noche", "Sábado noche", "20:00", "23:00"]],
+      regla:'al menos 3 de las 5 franjas horarias'}
   };
   /* Opción extra (se marca además de las franjas; la regla no cambia) */
   var EXTRA='Disponibilidad particular por trabajo (la informan por privado)';
@@ -836,7 +836,7 @@ body.mc-abierto{overflow:hidden}
       +'<div class="fr-horas" hidden><label>Desde<select data-desde>'+ts.map(function(x){return'<option value="'+x+'">'+x+' hs</option>'}).join('')+'</select></label>'
       +'<label>Último partido<select data-hasta><option value="">Sin límite</option>'+ts.map(function(x){return'<option value="'+x+'">'+x+' hs</option>'}).join('')+'</select></label></div></div>'}).join('')
     +'<p class="fr-cuenta" data-cuenta></p>'}
-  function cuentaFr(box,fr){var n=box.querySelectorAll('.fr-item input:checked').length,c=box.querySelector('[data-cuenta]');if(!c)return;c.textContent=n+' de '+fr.min+' franjas marcadas';c.classList.toggle('ok',n>=fr.min)}
+  function cuentaFr(box,fr){var n=box.querySelectorAll('.fr-item input:checked').length,c=box.querySelector('[data-cuenta]');if(!c)return;c.textContent=n+(n===1?' franja marcada':' franjas marcadas')+' · mínimo '+fr.min;c.classList.toggle('ok',n>=fr.min)}
   function syncFr(box){var fr=frDe(actual);if(!fr.turnos)return;box.querySelectorAll('.fr-item').forEach(function(it){var on=it.querySelector('input').checked;it.classList.toggle('on',on);it.querySelector('.fr-horas').hidden=!on;
     var d=it.querySelector('[data-desde]'),h=it.querySelector('[data-hasta]');[].forEach.call(h.options,function(o){o.disabled=o.value&&mins(o.value)<mins(d.value)});if(h.value&&mins(h.value)<mins(d.value))h.value=''});cuentaFr(box,fr)}
   /* Lee las franjas marcadas como texto para la planilla, ej. "Viernes desde 19 hs, último partido 22 hs" */
@@ -850,9 +850,9 @@ body.mc-abierto{overflow:hidden}
     var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
     if(fr.turnos){var av0=document.getElementById('disp-aviso');av0.insertAdjacentHTML('beforebegin',htmlTurnos(fr,'disp'));
       var lx0=document.createElement('label');lx0.className='disp-extra';lx0.innerHTML=EXTRA_HTML.replace('NAME','dispx');av0.before(lx0);
-      av0.innerHTML='Tienen que marcar <b>las '+fr.min+' franjas horarias</b>. En cada una elijan desde qué hora pueden y, si tienen un límite, cuál es el último partido que pueden jugar. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
+      av0.innerHTML='Tienen que marcar <b>al menos '+fr.min+' de las '+fr.turnos.length+' franjas horarias</b>. En cada una elijan desde qué hora pueden y, si tienen un límite, cuál es el último partido que pueden jugar. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
       var g0=document.getElementById('gest-franjas');g0.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
-      g0.querySelector('p.ayuda').textContent='Marquen las '+fr.min+' franjas y en cada una desde qué hora pueden.';
+      g0.querySelector('p.ayuda').textContent='Marquen al menos '+fr.min+' franjas y en cada una desde qué hora pueden.';
       g0.insertAdjacentHTML('beforeend',htmlTurnos(fr,'gdisp'));var gx0=document.createElement('label');gx0.className='disp-extra';gx0.innerHTML=EXTRA_HTML.replace('NAME','gdispx');g0.appendChild(gx0);
       syncFr(ins);syncFr(g0);return}
     var av=document.getElementById('disp-aviso');
@@ -864,7 +864,7 @@ body.mc-abierto{overflow:hidden}
     fr.op.forEach(function(o){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="gdisp" value="'+o[0]+'"><span>'+o[1]+'</span>';g.appendChild(l)});
     var gx=document.createElement('label');gx.className='disp-extra';gx.innerHTML=EXTRA_HTML.replace('NAME','gdisp');g.appendChild(gx);
   }
-  function msgFr(){var fr=frDe(actual);return fr.turnos?'Marquen las '+fr.min+' franjas horarias (en cada una pueden elegir desde qué hora).':'Elijan '+fr.regla+'.'}
+  function msgFr(){var fr=frDe(actual);return fr.turnos?'Marquen al menos '+fr.min+' franjas horarias (en cada una pueden elegir desde qué hora).':'Elijan '+fr.regla+'.'}
   function dispOk(vals){var fr=frDe(actual);if(fr.turnos)return vals.filter(function(v){return v!==EXTRA}).length>=fr.min;var sab=vals.filter(function(v){return v.indexOf('Sábado')===0}).length;return vals.some(function(v){return v.indexOf('Viernes')===0})||sab>=2}
   form.addEventListener('change',function(e){if(e.target.name==='disp'||e.target.closest('.fr-item')){err.hidden=true;syncFr(document.getElementById('insc-franjas'))}});
   function infoT(id){var c=document.querySelector('.torneo[data-id="'+id+'"]');if(!c)return{};var q=function(sel){var e=c.querySelector(sel);return e?e.textContent.trim():''};var img=c.querySelector('img');
