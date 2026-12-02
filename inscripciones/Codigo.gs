@@ -45,8 +45,8 @@ const TODAS_FRANJAS = FRANJAS.concat(FRANJAS_COMPLEJO, FRANJAS_VERANO, [DISP_EXT
 /** Franjas con turnos reales (torneos del complejo): cada pareja marca al menos `min` franjas; en cada una elige desde qué turno y, opcional, su último partido.
  *  [nombre, primer turno, último turno, texto si la marca completa] */
 const FR_TURNOS = {
-  complejo: { min: 3, f: [['Viernes', '16:00', '23:00', 'Viernes desde 16 hs'], ['Sábado mañana', '8:30', '11:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '16:00', '23:00', 'Sábado desde 16 hs']] },
-  verano: { min: 3, f: [['Viernes', '17:00', '23:00', 'Viernes desde 17 hs'], ['Sábado mañana', '8:30', '11:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '17:00', '23:00', 'Sábado desde 17 hs']] },
+  complejo: { min: 3, f: [['Viernes tarde', '16:00', '19:00', 'Viernes tarde 16 a 19 hs'], ['Viernes noche', '20:00', '23:00', 'Viernes noche 20 a 23 hs'], ['Sábado mañana', '8:30', '11:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '16:00', '19:00', 'Sábado tarde 16 a 19 hs'], ['Sábado noche', '20:00', '23:00', 'Sábado noche 20 a 23 hs']] },
+  verano: { min: 3, f: [['Viernes tarde', '17:00', '19:00', 'Viernes tarde 17 a 19 hs'], ['Viernes noche', '20:00', '23:00', 'Viernes noche 20 a 23 hs'], ['Sábado mañana', '8:30', '11:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '17:00', '19:00', 'Sábado tarde 17 a 19 hs'], ['Sábado noche', '20:00', '23:00', 'Sábado noche 20 a 23 hs']] },
 };
 function minFr_(h) { const a = String(h).split(':'); return Number(a[0]) * 60 + (Number(a[1]) || 0); }
 function hhmmFr_(m) { const h = Math.floor(m / 60), mm = m % 60; return h + (mm ? ':' + String(mm).padStart(2, '0') : ''); }
@@ -59,7 +59,7 @@ function dispTurnos_(lista, tipo) {
     if (v === DISP_EXTRA) { if (!out.includes(v)) out.push(v); continue; }
     let i = def.f.findIndex((f) => f[3] === v);
     if (i < 0) {
-      const m = v.match(/^(Viernes|Sábado mañana|Sábado tarde) desde (\d{1,2}(?::\d{2})?) hs(?:, último partido (\d{1,2}(?::\d{2})?) hs)?$/);
+      const m = v.match(/^(Viernes tarde|Viernes noche|Sábado mañana|Sábado tarde|Sábado noche) desde (\d{1,2}(?::\d{2})?) hs(?:, último partido (\d{1,2}(?::\d{2})?) hs)?$/);
       if (!m) return null;
       i = def.f.findIndex((f) => f[0] === m[1]); if (i < 0) return null;
       const f = def.f[i], turnos = [];
