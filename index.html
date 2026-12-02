@@ -301,6 +301,15 @@ dialog.insc::backdrop{background:rgba(16,35,26,.55)}
 .insc .franjas input{width:20px;height:20px;accent-color:var(--verde);flex:none;padding:0}
 .insc .franjas .ayuda{margin:2px 0 0;line-height:1.45}
 .insc .franjas.alerta{border-color:#C98A12}
+.insc .franjas .fr-item{display:grid;gap:8px;border:1.5px solid var(--linea);border-radius:12px;padding:10px 12px}
+.insc .franjas .fr-item.on{border-color:var(--verde);background:var(--hueso)}
+.insc .franjas .fr-item small{display:block;font-size:13px;color:var(--tinta-2);font-weight:500}
+.insc .franjas .fr-horas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.insc .franjas .fr-horas[hidden]{display:none}
+.insc .franjas .fr-horas label{display:grid;gap:4px;font-size:13px;font-weight:700;cursor:default}
+.insc .franjas .fr-horas select{width:100%;font-size:16px}
+.insc .franjas .fr-cuenta{font-size:13px;font-weight:700;color:var(--tinta-2);margin:0}
+.insc .franjas .fr-cuenta.ok{color:var(--verde)}
 .insc #disp-aviso.alerta{color:#9A6B12;font-weight:700}
 .insc .franjas label.disp-extra{align-items:flex-start;border-top:1px dashed var(--linea);padding-top:10px;margin-top:2px}
 .insc .franjas label.disp-extra input{margin-top:2px}
@@ -802,17 +811,46 @@ body.mc-abierto{overflow:hidden}
   var FR={
     base:{op:[['Viernes 14 a 00 hs','<b>Viernes</b> 14:00 a 00:00'],['Sábado mañana 9 a 13 hs','<b>Sábado mañana</b> 9:00 a 13:00'],['Sábado siesta/tarde 13 a 18 hs','<b>Sábado siesta/tarde</b> 13:00 a 18:00'],['Sábado noche 18 a 00 hs','<b>Sábado noche</b> 18:00 a 00:00']],
       regla:'al menos dos franjas del sábado, o el viernes completo'},
-    complejo:{op:[['Viernes desde 16 hs','<b>Viernes</b> desde las 16:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 16 hs','<b>Sábado tarde/noche</b> desde las 16:00']],
-      regla:'el viernes, o las dos franjas del sábado'},
-    verano:{op:[['Viernes desde 17 hs','<b>Viernes</b> desde las 17:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 17 hs','<b>Sábado tarde/noche</b> desde las 17:00']],
-      regla:'el viernes, o las dos franjas del sábado'}
+    /* Torneos del complejo: franjas con turnos reales (cada 1 h); cada pareja marca las 3 franjas y en cada una elige desde qué turno y, si quiere, su último partido. */
+    complejo:{min:3,op:[['Viernes desde 16 hs','<b>Viernes</b> desde las 16:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 16 hs','<b>Sábado tarde/noche</b> desde las 16:00']],
+      turnos:[['Viernes','Viernes','16:00','23:00'],['Sábado mañana','Sábado mañana','8:30','10:30'],['Sábado tarde','Sábado tarde/noche','16:00','23:00']],
+      regla:'las 3 franjas horarias'},
+    verano:{min:3,op:[['Viernes desde 17 hs','<b>Viernes</b> desde las 17:00'],['Sábado mañana 8:30 a 11:30 hs','<b>Sábado mañana</b> 8:30 a 11:30'],['Sábado desde 17 hs','<b>Sábado tarde/noche</b> desde las 17:00']],
+      turnos:[['Viernes','Viernes','17:00','23:00'],['Sábado mañana','Sábado mañana','8:30','10:30'],['Sábado tarde','Sábado tarde/noche','17:00','23:00']],
+      regla:'las 3 franjas horarias'}
   };
   /* Opción extra (se marca además de las franjas; la regla no cambia) */
   var EXTRA='Disponibilidad particular por trabajo (la informan por privado)';
   var EXTRA_HTML='<input type="checkbox" name="NAME" value="'+EXTRA+'"><span><b>Tenemos una disponibilidad particular por trabajo</b><small>Marquen igual las franjas en las que pueden jugar e infórmennos esa disponibilidad por privado a los números del flyer.</small></span>';
   function frDe(id){var c=document.querySelector('.torneo[data-id="'+id+'"]');return FR[(c&&c.dataset.franjas)||'base']||FR.base}
+  /* Franjas con turnos: lista de horarios de inicio (cada 1 h) */
+  function mins(h){var a=h.split(':');return +a[0]*60+(+a[1]||0)}
+  function hhmm(m){var h=Math.floor(m/60),mm=m%60;return h+(mm?':'+String(mm).padStart(2,'0'):'')}
+  function turnosDe(t){var r=[];for(var m=mins(t[2]);m<=mins(t[3]);m+=60)r.push(hhmm(m));return r}
+  function htmlTurnos(fr,name){return fr.turnos.map(function(t,i){var ts=turnosDe(t);
+    return '<div class="fr-item" data-fr="'+i+'"><label><input type="checkbox" name="'+name+'" value="'+i+'"><span><b>'+t[1]+'</b><small>Turnos de '+ts[0]+' a '+ts[ts.length-1]+' hs</small></span></label>'
+      +'<div class="fr-horas" hidden><label>Desde<select data-desde>'+ts.map(function(x){return'<option value="'+x+'">'+x+' hs</option>'}).join('')+'</select></label>'
+      +'<label>Último partido<select data-hasta><option value="">Sin límite</option>'+ts.map(function(x){return'<option value="'+x+'">'+x+' hs</option>'}).join('')+'</select></label></div></div>'}).join('')
+    +'<p class="fr-cuenta" data-cuenta></p>'}
+  function cuentaFr(box,fr){var n=box.querySelectorAll('.fr-item input:checked').length,c=box.querySelector('[data-cuenta]');if(!c)return;c.textContent=n+' de '+fr.min+' franjas marcadas';c.classList.toggle('ok',n>=fr.min)}
+  function syncFr(box){var fr=frDe(actual);if(!fr.turnos)return;box.querySelectorAll('.fr-item').forEach(function(it){var on=it.querySelector('input').checked;it.classList.toggle('on',on);it.querySelector('.fr-horas').hidden=!on;
+    var d=it.querySelector('[data-desde]'),h=it.querySelector('[data-hasta]');[].forEach.call(h.options,function(o){o.disabled=o.value&&mins(o.value)<mins(d.value)});if(h.value&&mins(h.value)<mins(d.value))h.value=''});cuentaFr(box,fr)}
+  /* Lee las franjas marcadas como texto para la planilla, ej. "Viernes desde 19 hs, último partido 22 hs" */
+  function leerDisp(box,name){var fr=frDe(actual),out=[];
+    if(!fr.turnos){box.querySelectorAll('input[name="'+name+'"]:checked').forEach(function(i){out.push(i.value)});return out}
+    box.querySelectorAll('.fr-item').forEach(function(it){if(!it.querySelector('input').checked)return;var t=fr.turnos[+it.dataset.fr],ts=turnosDe(t),d=it.querySelector('[data-desde]').value,h=it.querySelector('[data-hasta]').value;
+      if(d===ts[0]&&!h){out.push(fr.op[+it.dataset.fr][0]);return}
+      out.push(t[0]+' desde '+d+' hs'+(h?', último partido '+h+' hs':''))});
+    var x=box.querySelector('.disp-extra input:checked');if(x)out.push(x.value);return out}
   function pintarFranjas(id){var fr=frDe(id);
-    var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label').forEach(function(l){l.remove()});
+    var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
+    if(fr.turnos){var av0=document.getElementById('disp-aviso');av0.insertAdjacentHTML('beforebegin',htmlTurnos(fr,'disp'));
+      var lx0=document.createElement('label');lx0.className='disp-extra';lx0.innerHTML=EXTRA_HTML.replace('NAME','dispx');av0.before(lx0);
+      av0.innerHTML='Tienen que marcar <b>las '+fr.min+' franjas horarias</b>. En cada una elijan desde qué hora pueden y, si tienen un límite, cuál es el último partido que pueden jugar. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
+      var g0=document.getElementById('gest-franjas');g0.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
+      g0.querySelector('p.ayuda').textContent='Marquen las '+fr.min+' franjas y en cada una desde qué hora pueden.';
+      g0.insertAdjacentHTML('beforeend',htmlTurnos(fr,'gdisp'));var gx0=document.createElement('label');gx0.className='disp-extra';gx0.innerHTML=EXTRA_HTML.replace('NAME','gdispx');g0.appendChild(gx0);
+      syncFr(ins);syncFr(g0);return}
     var av=document.getElementById('disp-aviso');
     fr.op.forEach(function(o){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="disp" value="'+o[0]+'"><span>'+o[1]+'</span>';av.before(l)});
     var lx=document.createElement('label');lx.className='disp-extra';lx.innerHTML=EXTRA_HTML.replace('NAME','disp');av.before(lx);
@@ -822,9 +860,9 @@ body.mc-abierto{overflow:hidden}
     fr.op.forEach(function(o){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="gdisp" value="'+o[0]+'"><span>'+o[1]+'</span>';g.appendChild(l)});
     var gx=document.createElement('label');gx.className='disp-extra';gx.innerHTML=EXTRA_HTML.replace('NAME','gdisp');g.appendChild(gx);
   }
-  function msgFr(){var r=frDe(actual).regla;return'Elijan '+r+'.'}
-  function dispOk(vals){var sab=vals.filter(function(v){return v.indexOf('Sábado')===0}).length;return vals.some(function(v){return v.indexOf('Viernes')===0})||sab>=2}
-  form.addEventListener('change',function(e){if(e.target.name==='disp')err.hidden=true});
+  function msgFr(){var fr=frDe(actual);return fr.turnos?'Marquen las '+fr.min+' franjas horarias (en cada una pueden elegir desde qué hora).':'Elijan '+fr.regla+'.'}
+  function dispOk(vals){var fr=frDe(actual);if(fr.turnos)return vals.filter(function(v){return v!==EXTRA}).length>=fr.min;var sab=vals.filter(function(v){return v.indexOf('Sábado')===0}).length;return vals.some(function(v){return v.indexOf('Viernes')===0})||sab>=2}
+  form.addEventListener('change',function(e){if(e.target.name==='disp'||e.target.closest('.fr-item')){err.hidden=true;syncFr(document.getElementById('insc-franjas'))}});
   function infoT(id){var c=document.querySelector('.torneo[data-id="'+id+'"]');if(!c)return{};var q=function(sel){var e=c.querySelector(sel);return e?e.textContent.trim():''};var img=c.querySelector('img');
     var fr=FR[c.dataset.franjas||'base']||FR.base;return{titulo:q('h3'),fecha:q('.t-fecha'),lugar:q('.t-lugar'),datos:[].map.call(c.querySelectorAll('.t-datos li'),function(li){return li.textContent.trim()}),precio:q('.t-precio'),flyer:img?img.src:'',franjas:fr.op.map(function(o){return o[0]}).join(' · ')+'. Regla: '+fr.regla+'. Domingo: llaves finales.'}}
   function nombreT(id){var c=document.querySelector('.torneo[data-id="'+id+'"]');return c?c.querySelector('h3').textContent+' · '+c.querySelector('.t-fecha').textContent.toLowerCase():id}
@@ -985,10 +1023,10 @@ body.mc-abierto{overflow:hidden}
   });
   var gdlg=document.getElementById('gest'),gform=document.getElementById('gest-form'),gres=document.getElementById('gest-res'),gerr=document.getElementById('gest-err'),gfr=document.getElementById('gest-franjas'),gbtn=document.getElementById('gest-enviar');
   gform.addEventListener('input',function(){if(!gbtn.dataset.confirma)gerr.hidden=true});
-  gform.addEventListener('change',function(e){if(e.target.name==='accion'){delete gbtn.dataset.confirma;gerr.hidden=true}if(e.target.name==='accion'){var baja=e.target.value==='baja';gfr.hidden=baja;gbtn.textContent=baja?'Darnos de baja':'Guardar cambios'}});
+  gform.addEventListener('change',function(e){if(e.target.name==='accion'){delete gbtn.dataset.confirma;gerr.hidden=true}if(e.target.closest('.fr-item'))syncFr(gfr);if(e.target.name==='accion'){var baja=e.target.value==='baja';gfr.hidden=baja;gbtn.textContent=baja?'Darnos de baja':'Guardar cambios'}});
   gform.addEventListener('submit',function(ev){
     ev.preventDefault();gerr.hidden=true;
-    var fd=new FormData(gform);var d={torneo:actual,torneo_nombre:nombreT(actual),torneo_info:infoT(actual),email:fd.get('email'),codigo:String(fd.get('codigo')||'').toUpperCase().trim(),accion:fd.get('accion'),disponibilidad:fd.getAll('gdisp')};
+    var fd=new FormData(gform);var d={torneo:actual,torneo_nombre:nombreT(actual),torneo_info:infoT(actual),email:fd.get('email'),codigo:String(fd.get('codigo')||'').toUpperCase().trim(),accion:fd.get('accion'),disponibilidad:leerDisp(gfr,'gdisp'),franjas_tipo:(document.querySelector('.torneo[data-id="'+actual+'"]')||{dataset:{}}).dataset.franjas||'base'};
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email).trim())){gerr.textContent='Revisá el email.';gerr.hidden=false;return}
     if(d.codigo.replace(/[^A-Z0-9]/g,'').length!==6){gerr.textContent='El código tiene 6 letras y números.';gerr.hidden=false;return}
     if(d.accion==='disponibilidad'&&!dispOk(d.disponibilidad)){gerr.textContent=msgFr();gerr.hidden=false;return}
@@ -1011,7 +1049,7 @@ body.mc-abierto{overflow:hidden}
   });
   form.addEventListener('submit',function(ev){
     ev.preventDefault();err.hidden=true;
-    var fd=new FormData(form);var d=Object.fromEntries(fd);d.torneo=actual;delete d.disp;d.disponibilidad=fd.getAll('disp');
+    var fd=new FormData(form);var d=Object.fromEntries(fd);d.torneo=actual;delete d.disp;delete d.dispx;d.disponibilidad=leerDisp(document.getElementById('insc-franjas'),'disp');d.franjas_tipo=(document.querySelector('.torneo[data-id="'+actual+'"]')||{dataset:{}}).dataset.franjas||'base';
     var palabras=function(x){return String(x||'').trim().split(/\s+/).filter(Boolean).length};
     if(palabras(d.jugador_1)<2||palabras(d.jugador_2)<2){err.textContent='Poné apellido y nombre de los dos jugadores.';err.hidden=false;return}
     if(String(d.telefono).replace(/\D/g,'').length<8){err.textContent='Revisá el número de WhatsApp.';err.hidden=false;return}
