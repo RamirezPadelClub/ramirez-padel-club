@@ -45,8 +45,8 @@ const TODAS_FRANJAS = FRANJAS.concat(FRANJAS_COMPLEJO, FRANJAS_VERANO, [DISP_EXT
 /** Franjas con turnos reales (torneos del complejo): cada pareja marca al menos `min` franjas; en cada una elige desde qué turno y, opcional, su último partido.
  *  [nombre, primer turno, último turno, texto si la marca completa] */
 const FR_TURNOS = {
-  complejo: { min: 3, f: [['Viernes', '16:00', '23:00', 'Viernes desde 16 hs'], ['Sábado mañana', '8:30', '10:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '16:00', '23:00', 'Sábado desde 16 hs']] },
-  verano: { min: 3, f: [['Viernes', '17:00', '23:00', 'Viernes desde 17 hs'], ['Sábado mañana', '8:30', '10:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '17:00', '23:00', 'Sábado desde 17 hs']] },
+  complejo: { min: 3, f: [['Viernes', '16:00', '23:00', 'Viernes desde 16 hs'], ['Sábado mañana', '8:30', '11:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '16:00', '23:00', 'Sábado desde 16 hs']] },
+  verano: { min: 3, f: [['Viernes', '17:00', '23:00', 'Viernes desde 17 hs'], ['Sábado mañana', '8:30', '11:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '17:00', '23:00', 'Sábado desde 17 hs']] },
 };
 function minFr_(h) { const a = String(h).split(':'); return Number(a[0]) * 60 + (Number(a[1]) || 0); }
 function hhmmFr_(m) { const h = Math.floor(m / 60), mm = m % 60; return h + (mm ? ':' + String(mm).padStart(2, '0') : ''); }
@@ -319,10 +319,13 @@ function doPost_(e) {
   if (d.accion === 'cat_agregar') return catAgregar_(d);
 
   const j1 = limpio_(d.jugador_1), j2 = limpio_(d.jugador_2);
-  const tel = String(d.telefono || '').replace(/[^\d+]/g, '').slice(0, 20);
+  /* Un WhatsApp por jugador (telefono_1 y telefono_2); la página vieja mandaba uno solo (telefono) */
+  const limpiaTel = (x) => String(x || '').replace(/[^\d+]/g, '').slice(0, 20);
+  const t1 = limpiaTel(d.telefono_1 || d.telefono), t2 = d.telefono_1 ? limpiaTel(d.telefono_2) : '';
+  const tel = t2 ? t1 + ' / ' + t2 : t1;
   const disp = dispRecibida_(d);
   const email = mail_(d.email);
-  if (j1.split(' ').length < 2 || j2.split(' ').length < 2 || tel.length < 8 || !disp || !email) {
+  if (j1.split(' ').length < 2 || j2.split(' ').length < 2 || t1.length < 8 || (d.telefono_1 && t2.length < 8) || !disp || !email) {
     return json_({ ok: false, error: 'datos' });
   }
   if (limite_('insc_min', 40, 60)) return json_({ ok: false, error: 'muchas' });
@@ -347,7 +350,7 @@ function doPost_(e) {
     }
 
     const cupo = Number(t.cupo) || 0;
-    const ctl = controlCategoria_(d.categoria, j1, j2); if (ctl.bloquea) return json_({ ok: false, error: 'cat_listado', mensaje: ctl.bloquea }); const pos = misma.length + 1;
+    const ctl = controlCategoria_(d.categoria, j1, j2, [catDecl_(d.cat_1), catDecl_(d.cat_2)]); if (ctl.bloquea) return json_({ ok: false, error: 'cat_listado', mensaje: ctl.bloquea }); const pos = misma.length + 1;
     const estado = cupo && pos > cupo ? 'Lista de espera' : 'Adentro';
     asegurarColumnas_();
     const dispTxt = dispTexto_(disp);
@@ -361,6 +364,7 @@ function doPost_(e) {
       ['Estado', estado === 'Adentro' ? 'Adentro · pareja n.º ' + posicion : 'Lista de espera · lugar ' + posicion],
       ['Registrada', hora + ' hs'], ['Disponibilidad', dispTxt],
     ], codigo, d, t);
+    if (ctl.nuevos && ctl.nuevos.length) agregarNuevos_(ctl.nuevos, sh.getLastRow());
     actualizarListados_(d.torneo, d.categoria);
     return json_({ ok: true, estado, posicion, hora, email, enviado, codigo });
   } finally {
@@ -793,11 +797,64 @@ function reglaCat_(categoria) {
   if (m) return { genero, cat: Number(m[1]) };
   return null;
 }
-function controlCategoria_(categoria, j1, j2) {
+/** Categoría que declara cada jugador al inscribirse: "D7" = 7ª Damas, "C8" = 8ª Caballeros. */
+function catDecl_(v) { const m = String(v || '').match(/^([DC])([1-8])$/); return m ? { hoja: m[1] === 'D' ? 'DAMAS' : 'CABALLEROS', cat: Number(m[2]) } : null; }
+function catNombre_(x) { return x.cat + 'ª ' + (x.hoja === 'DAMAS' ? 'Damas' : 'Caballeros'); }
+/** Jugadores nuevos (no figuraban en el listado): se suman al LISTADO POR CATEGORÍA con la categoría que declararon y queda el aviso en "control".
+ *  Nunca corta la inscripción: si no se puede agregar, el aviso lo dice. */
+function agregarNuevos_(nuevos, fila) {
+  const malos = [];
+  try {
+    nuevos.forEach((x) => {
+      try {
+        const sh = catHoja_(x.hoja);
+        const nombre = txt_(x.j, 60).toLocaleUpperCase('es');
+        const cols = catCols_(sh);
+        const k = catClave_(nombre);
+        if (cols.some((c) => c.jug.some((n) => catClave_(n) === k))) return;
+        const dest = cols.find((c) => c.cat === x.cat);
+        if (!dest) { malos.push(x.j); return; }
+        catInsertar_(sh, dest, nombre);
+      } catch (e) { console.error(e); malos.push(x.j); }
+    });
+    CacheService.getScriptCache().remove('listado_cat');
+  } catch (e) { console.error(e); }
+  if (malos.length) {
+    try {
+      const sh = libro_().getSheetByName(H_INSC);
+      const col = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map((x) => String(x).trim()).indexOf('control') + 1;
+      const c = sh.getRange(fila, col); c.setValue(String(c.getValue()) + ' (no se pudo agregar al listado: ' + malos.join(', ') + ')');
+    } catch (e) { console.error(e); }
+  }
+}
+function controlCategoria_(categoria, j1, j2, decl) {
   try {
     const r = reglaCat_(categoria);
     if (!r || !r.genero) return {};
     const L = listadoCat_();
+    /* Jugadores que no figuran en el listado: se controlan con la categoría que declararon y quedan como nuevos */
+    const nuevos = [];
+    [j1, j2].forEach((j, i) => {
+      const dc = (decl || [])[i];
+      if (!dc || buscarCat_(L, 'DAMAS', j) || buscarCat_(L, 'CABALLEROS', j)) return;
+      nuevos.push({ j, hoja: dc.hoja, cat: dc.cat });
+    });
+    if (nuevos.length) {
+      nuevos.forEach((x) => { L[x.hoja][norm_(x.j)] = x.cat; });
+      delete L._s_DAMAS; delete L._s_CABALLEROS;
+    }
+    const res = controlCategoriaL_(r, L, categoria, j1, j2);
+    if (res.bloquea && nuevos.length) res.bloquea = res.bloquea.replace('según el listado de categorías,', 'según el listado de categorías y la categoría que eligieron,').replace(' en el listado de categorías.', ' (por la categoría que eligieron).');
+    if (res.bloquea || !nuevos.length) return res;
+    const aviso = 'NUEVO en el listado: ' + nuevos.map((x) => x.j + ' (' + catNombre_(x) + ', lo eligió al inscribirse)').join(', ') + '. Revisar categoría';
+    return { marca: res.marca ? res.marca + ' · ' + aviso : aviso, nuevos };
+  } catch (e) {
+    console.error(e);
+    return { marca: 'Consultar: no se pudo revisar la categoría' };
+  }
+}
+function controlCategoriaL_(r, L, categoria, j1, j2) {
+  try {
     const otra = ' Elegí la categoría que corresponde o buscá el torneo de tu categoría.';
     /* Damas: si un jugador figura en el listado de caballeros, no se puede anotar */
     if (r.genero === 'damas') {
