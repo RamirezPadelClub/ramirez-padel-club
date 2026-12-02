@@ -42,6 +42,41 @@ const FRANJAS_VERANO = ['Viernes desde 17 hs', 'Sábado mañana 8:30 a 11:30 hs'
 /** Opción extra: la pareja tiene una disponibilidad particular por trabajo y la informa por privado (se marca además de las franjas). */
 const DISP_EXTRA = 'Disponibilidad particular por trabajo (la informan por privado)';
 const TODAS_FRANJAS = FRANJAS.concat(FRANJAS_COMPLEJO, FRANJAS_VERANO, [DISP_EXTRA]);
+/** Franjas con turnos reales (torneos del complejo): cada pareja marca al menos `min` franjas; en cada una elige desde qué turno y, opcional, su último partido.
+ *  [nombre, primer turno, último turno, texto si la marca completa] */
+const FR_TURNOS = {
+  complejo: { min: 3, f: [['Viernes', '16:00', '23:00', 'Viernes desde 16 hs'], ['Sábado mañana', '8:30', '10:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '16:00', '23:00', 'Sábado desde 16 hs']] },
+  verano: { min: 3, f: [['Viernes', '17:00', '23:00', 'Viernes desde 17 hs'], ['Sábado mañana', '8:30', '10:30', 'Sábado mañana 8:30 a 11:30 hs'], ['Sábado tarde', '17:00', '23:00', 'Sábado desde 17 hs']] },
+};
+function minFr_(h) { const a = String(h).split(':'); return Number(a[0]) * 60 + (Number(a[1]) || 0); }
+function hhmmFr_(m) { const h = Math.floor(m / 60), mm = m % 60; return h + (mm ? ':' + String(mm).padStart(2, '0') : ''); }
+/** Valida la disponibilidad de un torneo con turnos. Devuelve la lista limpia o null si no cumple. */
+function dispTurnos_(lista, tipo) {
+  const def = FR_TURNOS[tipo]; if (!def || !Array.isArray(lista)) return null;
+  const out = [], usadas = {};
+  for (const raw of lista) {
+    const v = String(raw || '').trim();
+    if (v === DISP_EXTRA) { if (!out.includes(v)) out.push(v); continue; }
+    let i = def.f.findIndex((f) => f[3] === v);
+    if (i < 0) {
+      const m = v.match(/^(Viernes|Sábado mañana|Sábado tarde) desde (\d{1,2}(?::\d{2})?) hs(?:, último partido (\d{1,2}(?::\d{2})?) hs)?$/);
+      if (!m) return null;
+      i = def.f.findIndex((f) => f[0] === m[1]); if (i < 0) return null;
+      const f = def.f[i], turnos = [];
+      for (let t = minFr_(f[1]); t <= minFr_(f[2]); t += 60) turnos.push(hhmmFr_(t));
+      if (!turnos.includes(m[2])) return null;
+      if (m[3] && (!turnos.includes(m[3]) || minFr_(m[3]) < minFr_(m[2]))) return null;
+    }
+    if (usadas[i]) return null; usadas[i] = 1; out.push(v);
+  }
+  return Object.keys(usadas).length >= def.min ? out : null;
+}
+/** Disponibilidad recibida: con turnos si el torneo los usa; si no, la regla vieja. Devuelve null si no es válida. */
+function dispRecibida_(d) {
+  if (FR_TURNOS[d.franjas_tipo]) return dispTurnos_(d.disponibilidad, d.franjas_tipo);
+  const disp = (Array.isArray(d.disponibilidad) ? d.disponibilidad : []).filter((f) => TODAS_FRANJAS.includes(f));
+  return dispValida_(disp) ? disp : null;
+}
 function dispTexto_(todas) {
   const disp = todas.filter((f) => f !== DISP_EXTRA);
   const completa = (lista) => lista.length === disp.length && lista.every((f) => disp.includes(f));
@@ -285,9 +320,9 @@ function doPost_(e) {
 
   const j1 = limpio_(d.jugador_1), j2 = limpio_(d.jugador_2);
   const tel = String(d.telefono || '').replace(/[^\d+]/g, '').slice(0, 20);
-  const disp = (Array.isArray(d.disponibilidad) ? d.disponibilidad : []).filter((f) => TODAS_FRANJAS.includes(f));
+  const disp = dispRecibida_(d);
   const email = mail_(d.email);
-  if (j1.split(' ').length < 2 || j2.split(' ').length < 2 || tel.length < 8 || !dispValida_(disp) || !email) {
+  if (j1.split(' ').length < 2 || j2.split(' ').length < 2 || tel.length < 8 || !disp || !email) {
     return json_({ ok: false, error: 'datos' });
   }
   if (limite_('insc_min', 40, 60)) return json_({ ok: false, error: 'muchas' });
@@ -341,8 +376,8 @@ function gestionar_(d) {
   if (!email || cod.length !== 6) return json_({ ok: false, error: 'datos' });
   let disp = [];
   if (d.accion === 'disponibilidad') {
-    disp = (Array.isArray(d.disponibilidad) ? d.disponibilidad : []).filter((f) => TODAS_FRANJAS.includes(f));
-    if (!dispValida_(disp)) return json_({ ok: false, error: 'franjas' });
+    disp = dispRecibida_(d);
+    if (!disp) return json_({ ok: false, error: 'franjas' });
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
