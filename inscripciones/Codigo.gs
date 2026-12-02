@@ -58,15 +58,7 @@ function dispTurnos_(lista, tipo) {
     const v = String(raw || '').trim();
     if (v === DISP_EXTRA) { if (!out.includes(v)) out.push(v); continue; }
     let i = def.f.findIndex((f) => f[3] === v);
-    if (i < 0) {
-      const m = v.match(/^(Viernes tarde|Viernes noche|Sábado mañana|Sábado tarde|Sábado noche) desde (\d{1,2}(?::\d{2})?) hs(?:, último partido (\d{1,2}(?::\d{2})?) hs)?$/);
-      if (!m) return null;
-      i = def.f.findIndex((f) => f[0] === m[1]); if (i < 0) return null;
-      const f = def.f[i], turnos = [];
-      for (let t = minFr_(f[1]); t <= minFr_(f[2]); t += 60) turnos.push(hhmmFr_(t));
-      if (!turnos.includes(m[2])) return null;
-      if (m[3] && (!turnos.includes(m[3]) || minFr_(m[3]) < minFr_(m[2]))) return null;
-    }
+    if (i < 0) return null; /* solo franjas completas, con sus horarios fijos */
     if (usadas[i]) return null; usadas[i] = 1; out.push(v);
   }
   return Object.keys(usadas).length >= def.min ? out : null;
