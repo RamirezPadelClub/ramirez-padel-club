@@ -97,6 +97,11 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .cats{display:flex;flex-wrap:wrap;gap:6px}
 .cats button{min-width:44px;height:40px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel);font:900 16px var(--display);cursor:pointer;color:var(--fg)}
 .cats button:active{background:var(--soft)}
+.nv{border:1.5px solid #C98A12;background:rgba(201,138,18,.07);border-radius:12px;padding:12px;margin-bottom:10px}
+.nv>small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+.nv .jn{margin-bottom:10px}.nv .jn b{display:block;font-size:15px}.nv .jn small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.cats button[aria-pressed="true"]{background:var(--green);color:var(--on);border-color:var(--green)}
+.nv .ok{width:100%;height:42px;border:0;border-radius:10px;background:var(--green);color:var(--on);font:800 14px var(--body);cursor:pointer}
 .cat-h{font:900 18px var(--display);text-transform:uppercase;margin:18px 0 8px}
 .ok-cat{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;max-width:528px;margin:0 auto;background:#0A0F0C;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .btn.ig{margin-top:12px;background:linear-gradient(45deg,#F58529,#DD2A7B 55%,#8134AF);color:#fff;border:0}
@@ -135,6 +140,7 @@ img,video{max-width:100%}
   <section id="vCat" hidden>
     <div id="catOk" class="ok-cat" role="status" hidden></div>
     <div id="avisos"></div>
+    <div id="nuevos"></div>
     <h2 class="cat-h">Subir o bajar de categoría</h2>
     <input id="qCat" class="cq" type="search" placeholder="Buscá el jugador por apellido" autocomplete="off" aria-label="Buscar jugador">
     <div id="resCat"><p class="vacio">Escribí al menos 3 letras.</p></div>
@@ -526,6 +532,15 @@ function catPintar(){
   $('avisos').querySelectorAll('.av').forEach(d=>{
     d.querySelectorAll('.sx button').forEach(b=>b.onclick=()=>{d.dataset.h=b.dataset.h;d.querySelectorAll('.sx button').forEach(x=>x.setAttribute('aria-pressed',x===b));d.querySelector('.cats').innerHTML=catsDe(b.dataset.h).map(c=>`<button type="button" data-c="${c}">${c}ª</button>`).join('');enlazar()});
     const enlazar=()=>d.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>catAgregar(LIST.avisos[d.dataset.a].faltan[d.dataset.n],d.dataset.h,+b.dataset.c,b));enlazar()});
+  /* jugadores nuevos que se sumaron solos al inscribirse: revisar su categoría */
+  const nv=(LIST.nuevos||[]);
+  $('nuevos').innerHTML=nv.length?'<h2 class="cat-h"'+(h?'':' style="margin-top:0"')+'>Jugadores nuevos</h2>'+nv.map((a,ai)=>`<div class="nv" data-a="${ai}"><small>${esc(a.categoria)}${fechaT(a.torneo)} · ${esc(a.pareja)}</small>${a.jug.map((j,ji)=>{const ya=catDe(j.n).find(x=>x.h===j.hoja),act=ya?ya.cat:j.cat;
+    return `<div class="jn" data-j="${ji}"><b>${esc(j.n)}</b><small>Nuevo · eligió ${j.cat}ª ${HN[j.hoja]}${act!==j.cat?' · ahora en '+act+'ª':''}. Si no es su categoría, tocá la que corresponde.</small><div class="cats">${catsDe(j.hoja).map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===act}">${c}ª</button>`).join('')}</div></div>`}).join('')}<button type="button" class="ok">✓ Revisado</button></div>`).join(''):'';
+  $('nuevos').querySelectorAll('.nv').forEach(d=>{const a=nv[d.dataset.a];
+    d.querySelectorAll('.jn').forEach(jd=>{const j=a.jug[jd.dataset.j];jd.querySelectorAll('.cats button').forEach(b=>b.onclick=()=>{const ya=catDe(j.n).find(x=>x.h===j.hoja);if(!ya||ya.cat===+b.dataset.c)return;catMover({h:j.hoja,cat:ya.cat,n:ya.n},+b.dataset.c,b).then(catPintar)})});
+    d.querySelector('.ok').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Guardando…';
+      try{const j=await catPost({accion:'cat_revisado',fila:a.fila,pareja:a.pareja});if(!j.ok)throw j;LIST.nuevos=LIST.nuevos.filter(x=>x!==a);catOk('Listo: aviso de '+a.pareja+' revisado.');catPintar()}
+      catch(err){catOk(err&&err.error==='cambio'?'La planilla cambió. Actualizo la lista.':'No se pudo guardar. Probá de nuevo.');catCargar()}}});
   catBuscar();catNuevo();
 }
 function catBuscar(){
@@ -565,9 +580,11 @@ function demoCat(b){
   if(!window.DEMO_CAT){const col=(cat,j)=>({cat,jug:j});window.DEMO_CAT={ok:true,
     CABALLEROS:[col(2,['BARDOU FEDERICO']),col(3,['BALBI ENZO','CARDENAL VALENTIN']),col(4,['ACOSTA AXEL','FARIAS GASTON','GAREIS ARIEL']),col(5,['ESCUDERO NICOLAS','FERNANDEZ GERMAN']),col(6,['ARNAU EDUARDO','FARIAS MATIAS']),col(7,['CARABALLO AGUSTIN','HERGERT FACUNDO']),col(8,['CUELLO WALTER','NAIVERT JAIR'])],
     DAMAS:[col(3,['VIOLA ANA']),col(4,['UHRICH PAULA']),col(5,['KOLAR FLAVIA']),col(6,['ALMEIDA EMILIA','CABROL LUZ']),col(7,['HEFFELE CARLA','LEIVA AGUSTINA']),col(8,['ABEL DALILA','POPP MILAGROS'])],
-    avisos:[{fila:105,torneo:'t-0406dic',categoria:'Caballeros +15',pareja:'De Los Santos Fernando – Rojas De Los Santos Lorenzo',faltan:['De Los Santos Fernando','Rojas De Los Santos Lorenzo']}]}}
+    avisos:[{fila:105,torneo:'t-0406dic',categoria:'Caballeros +15',pareja:'De Los Santos Fernando – Rojas De Los Santos Lorenzo',faltan:['De Los Santos Fernando','Rojas De Los Santos Lorenzo']}],
+    nuevos:[{fila:120,torneo:'t-1113dic',categoria:'Caballeros +12',pareja:'Pérez Juan – Hergert Facundo',jug:[{n:'Pérez Juan',cat:5,hoja:'CABALLEROS'}]}]};window.DEMO_CAT.CABALLEROS.find(c=>c.cat===5).jug.push('PÉREZ JUAN')}
   const D=window.DEMO_CAT;if(!b||b.accion==='cat_ver')return JSON.parse(JSON.stringify(D));
   if(b.accion==='cat_mover')return{ok:true};
+  if(b.accion==='cat_revisado'){D.nuevos=D.nuevos.filter(x=>x.fila!==b.fila);return{ok:true}}
   if(b.accion==='cat_agregar'){const n=String(b.nombre).toUpperCase();const ya=[].concat(...D[b.hoja].map(c=>c.jug.map(x=>({x,c:c.cat})))).find(o=>o.x===n);if(ya)return{ok:false,error:'ya_esta',cat:ya.c};D[b.hoja].find(c=>c.cat===b.cat).jug.push(n);const r0=D.avisos.length;D.avisos=D.avisos.filter(a=>!a.faltan.every(f=>[].concat(...['DAMAS','CABALLEROS'].map(h=>D[h].flatMap(c=>c.jug))).includes(f.toUpperCase())));return{ok:true,nombre:n,cat:b.cat,resueltos:r0-D.avisos.length}}
 }
 if(DEMO){org=null;try{sessionStorage.removeItem('org')}catch(e){}$('clave').hidden=true;document.querySelector('label[for=clave]').hidden=true;$('loginSub').textContent='Vista previa: elegí una sede y tocá Entrar (no hace falta clave).'}
