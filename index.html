@@ -832,27 +832,22 @@ body.mc-abierto{overflow:hidden}
   function hhmm(m){var h=Math.floor(m/60),mm=m%60;return h+(mm?':'+String(mm).padStart(2,'0'):'')}
   function turnosDe(t){var r=[];for(var m=mins(t[2]);m<=mins(t[3]);m+=60)r.push(hhmm(m));return r}
   function htmlTurnos(fr,name){return fr.turnos.map(function(t,i){var ts=turnosDe(t);
-    return '<div class="fr-item" data-fr="'+i+'"><label><input type="checkbox" name="'+name+'" value="'+i+'"><span><b>'+t[1]+'</b><small>Turnos de '+ts[0]+' a '+ts[ts.length-1]+' hs</small></span></label>'
-      +'<div class="fr-horas" hidden><label>Desde<select data-desde>'+ts.map(function(x){return'<option value="'+x+'">'+x+' hs</option>'}).join('')+'</select></label>'
-      +'<label>Último partido<select data-hasta><option value="">Sin límite</option>'+ts.map(function(x){return'<option value="'+x+'">'+x+' hs</option>'}).join('')+'</select></label></div></div>'}).join('')
+    return '<div class="fr-item" data-fr="'+i+'"><label><input type="checkbox" name="'+name+'" value="'+i+'"><span><b>'+t[1]+'</b><small>'+(ts.length>1?ts.slice(0,-1).join(', ')+' y '+ts[ts.length-1]:ts[0])+' hs</small></span></label></div>'}).join('')
     +'<p class="fr-cuenta" data-cuenta></p>'}
   function cuentaFr(box,fr){var n=box.querySelectorAll('.fr-item input:checked').length,c=box.querySelector('[data-cuenta]');if(!c)return;c.textContent=n+(n===1?' franja marcada':' franjas marcadas')+' · mínimo '+fr.min;c.classList.toggle('ok',n>=fr.min)}
-  function syncFr(box){var fr=frDe(actual);if(!fr.turnos)return;box.querySelectorAll('.fr-item').forEach(function(it){var on=it.querySelector('input').checked;it.classList.toggle('on',on);it.querySelector('.fr-horas').hidden=!on;
-    var d=it.querySelector('[data-desde]'),h=it.querySelector('[data-hasta]');[].forEach.call(h.options,function(o){o.disabled=o.value&&mins(o.value)<mins(d.value)});if(h.value&&mins(h.value)<mins(d.value))h.value=''});cuentaFr(box,fr)}
-  /* Lee las franjas marcadas como texto para la planilla, ej. "Viernes desde 19 hs, último partido 22 hs" */
+  function syncFr(box){var fr=frDe(actual);if(!fr.turnos)return;box.querySelectorAll('.fr-item').forEach(function(it){it.classList.toggle('on',it.querySelector('input').checked)});cuentaFr(box,fr)}
+  /* Lee las franjas marcadas: cada una con sus horarios fijos, ej. "Viernes tarde 17 a 19 hs" */
   function leerDisp(box,name){var fr=frDe(actual),out=[];
     if(!fr.turnos){box.querySelectorAll('input[name="'+name+'"]:checked').forEach(function(i){out.push(i.value)});return out}
-    box.querySelectorAll('.fr-item').forEach(function(it){if(!it.querySelector('input').checked)return;var t=fr.turnos[+it.dataset.fr],ts=turnosDe(t),d=it.querySelector('[data-desde]').value,h=it.querySelector('[data-hasta]').value;
-      if(d===ts[0]&&!h){out.push(fr.op[+it.dataset.fr][0]);return}
-      out.push(t[0]+' desde '+d+' hs'+(h?', último partido '+h+' hs':''))});
+    box.querySelectorAll('.fr-item').forEach(function(it){if(it.querySelector('input').checked)out.push(fr.op[+it.dataset.fr][0])});
     var x=box.querySelector('.disp-extra input:checked');if(x)out.push(x.value);return out}
   function pintarFranjas(id){var fr=frDe(id);
     var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
     if(fr.turnos){var av0=document.getElementById('disp-aviso');av0.insertAdjacentHTML('beforebegin',htmlTurnos(fr,'disp'));
       var lx0=document.createElement('label');lx0.className='disp-extra';lx0.innerHTML=EXTRA_HTML.replace('NAME','dispx');av0.before(lx0);
-      av0.innerHTML='Tienen que marcar <b>al menos '+fr.min+' de las '+fr.turnos.length+' franjas horarias</b>. En cada una elijan desde qué hora pueden y, si tienen un límite, cuál es el último partido que pueden jugar. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
+      av0.innerHTML='Tienen que marcar <b>al menos '+fr.min+' de las '+fr.turnos.length+' franjas horarias</b>, con los horarios que figuran en cada una. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
       var g0=document.getElementById('gest-franjas');g0.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
-      g0.querySelector('p.ayuda').textContent='Marquen al menos '+fr.min+' franjas y en cada una desde qué hora pueden.';
+      g0.querySelector('p.ayuda').textContent='Marquen al menos '+fr.min+' franjas horarias.';
       g0.insertAdjacentHTML('beforeend',htmlTurnos(fr,'gdisp'));var gx0=document.createElement('label');gx0.className='disp-extra';gx0.innerHTML=EXTRA_HTML.replace('NAME','gdispx');g0.appendChild(gx0);
       syncFr(ins);syncFr(g0);return}
     var av=document.getElementById('disp-aviso');
@@ -864,7 +859,7 @@ body.mc-abierto{overflow:hidden}
     fr.op.forEach(function(o){var l=document.createElement('label');l.innerHTML='<input type="checkbox" name="gdisp" value="'+o[0]+'"><span>'+o[1]+'</span>';g.appendChild(l)});
     var gx=document.createElement('label');gx.className='disp-extra';gx.innerHTML=EXTRA_HTML.replace('NAME','gdisp');g.appendChild(gx);
   }
-  function msgFr(){var fr=frDe(actual);return fr.turnos?'Marquen al menos '+fr.min+' franjas horarias (en cada una pueden elegir desde qué hora).':'Elijan '+fr.regla+'.'}
+  function msgFr(){var fr=frDe(actual);return fr.turnos?'Marquen al menos '+fr.min+' franjas horarias.':'Elijan '+fr.regla+'.'}
   function dispOk(vals){var fr=frDe(actual);if(fr.turnos)return vals.filter(function(v){return v!==EXTRA}).length>=fr.min;var sab=vals.filter(function(v){return v.indexOf('Sábado')===0}).length;return vals.some(function(v){return v.indexOf('Viernes')===0})||sab>=2}
   form.addEventListener('change',function(e){if(e.target.name==='disp'||e.target.closest('.fr-item')){err.hidden=true;syncFr(document.getElementById('insc-franjas'))}});
   function infoT(id){var c=document.querySelector('.torneo[data-id="'+id+'"]');if(!c)return{};var q=function(sel){var e=c.querySelector(sel);return e?e.textContent.trim():''};var img=c.querySelector('img');
