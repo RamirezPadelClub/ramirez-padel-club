@@ -181,6 +181,7 @@ section.blanca{background:var(--blanco)}
 .torneo{display:grid;grid-template-columns:150px 1fr;gap:22px;background:var(--blanco);border:1px solid var(--linea);border-radius:20px;padding:18px;min-width:0}
 .torneo img{width:100%;height:auto;align-self:start;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block}
 .torneo>img{cursor:zoom-in}
+.t-extra{display:flex;align-items:center;gap:12px;margin:4px 0 14px;padding:8px;border:1px solid var(--linea);border-radius:12px;background:var(--verde-claro);max-width:360px}.t-extra img{width:54px;aspect-ratio:9/16;object-fit:cover;border-radius:6px;cursor:zoom-in;flex-shrink:0}.t-extra figcaption{font-size:14px;line-height:1.35;color:var(--tinta-2)}.t-extra figcaption b{display:block;color:var(--verde-osc);font-size:15px}.t-nueva{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--verde);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
 #fly-visor img{max-height:calc(100vh - 90px);max-width:100%;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 #fly-visor{padding-top:calc(env(safe-area-inset-top,0px) + 64px)}
 .t-info{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -687,9 +688,10 @@ body.mc-abierto{overflow:hidden}
           <img src="fotos/torneos/t-1113dic.jpg?v=20261130" alt="Flyer: Torneo Caballeros +12 y Mixto 8va, 11 · 12 · 13 de diciembre" loading="lazy" width="719" height="1280">
           <div class="t-info">
             <p class="t-fecha">11 · 12 · 13 DE DICIEMBRE</p>
-            <h3>Torneo del complejo · Dos categorías</h3>
+            <h3>Torneo del complejo · Tres categorías</h3>
             <p class="t-lugar">Complejo Ramirez Pádel Club</p>
-            <ul class="t-datos"><li><b>Categorías:</b> Caballeros +12 · Mixto 8va</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Horarios de verano:</b> zonas viernes desde las 17 hs, sábado 8:30 a 11:30 y desde las 17 hs · llaves domingo desde las 15 hs</li></ul>
+            <ul class="t-datos"><li><b>Categorías:</b> Caballeros +12 · Mixto 8va · Damas +10 <span class="t-nueva">nueva</span></li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Horarios de verano:</b> zonas viernes desde las 17 hs, sábado 8:30 a 11:30 y desde las 17 hs · llaves domingo desde las 15 hs</li></ul>
+            <figure class="t-extra"><img src="fotos/torneos/t-1113dic-damas10.jpg?v=20261204" alt="Flyer: Agregamos una categoría, Damas +10, 11 · 12 · 13 de diciembre" loading="lazy" width="719" height="1280"><figcaption><b>Agregamos una categoría</b>Damas +10 · tocá para ver el flyer</figcaption></figure>
             <div class="t-pie"><span class="t-precio">$35.000 por jugador</span><button type="button" class="btn verde" data-insc>Inscribirme</button><button type="button" class="btn copiar" data-gest>Baja o cambiar horarios</button></div>
           </div>
         </article>
@@ -1651,7 +1653,7 @@ window.addEventListener('resize',function(){if(window.innerWidth>720)cerrar()});
 (function(){
   var v=document.getElementById('fly-visor'),im=document.getElementById('fly-img');if(!v)return;
   function cerrar(){v.hidden=true;document.body.style.overflow='';im.src=''}
-  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.torneo>img');if(!t)return;e.preventDefault();im.src=t.currentSrc||t.src;im.alt=t.alt;v.hidden=false;document.body.style.overflow='hidden'});
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.torneo>img, .t-extra img');if(!t)return;e.preventDefault();im.src=t.currentSrc||t.src;im.alt=t.alt;v.hidden=false;document.body.style.overflow='hidden'});
   document.getElementById('fly-cerrar').onclick=cerrar;
   v.addEventListener('click',function(e){if(e.target===v)cerrar()});
   document.addEventListener('keydown',function(e){if(!v.hidden&&e.key==='Escape')cerrar()});
