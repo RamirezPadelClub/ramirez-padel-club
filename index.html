@@ -800,10 +800,9 @@ body.mc-abierto{overflow:hidden}
     <label>Categoría<select name="categoria" id="insc-cat" required></select></label>
     <label>Jugador/a 1<input name="jugador_1" autocomplete="off" placeholder="Apellido Nombre" required><span class="ayuda">Ej.: Acosta Axel</span></label>
     <label>Categoría de jugador/a 1<select name="cat_1" required><option value="">Elegí su categoría</option><optgroup label="Damas"><option value="D1">1ª Damas</option><option value="D2">2ª Damas</option><option value="D3">3ª Damas</option><option value="D4">4ª Damas</option><option value="D5">5ª Damas</option><option value="D6">6ª Damas</option><option value="D7">7ª Damas</option><option value="D8">8ª Damas</option></optgroup><optgroup label="Caballeros"><option value="C1">1ª Caballeros</option><option value="C2">2ª Caballeros</option><option value="C3">3ª Caballeros</option><option value="C4">4ª Caballeros</option><option value="C5">5ª Caballeros</option><option value="C6">6ª Caballeros</option><option value="C7">7ª Caballeros</option><option value="C8">8ª Caballeros</option></optgroup></select></label>
-    <label>WhatsApp de jugador/a 1<input name="telefono_1" type="tel" inputmode="tel" placeholder="343 4xxxxxx" required><span class="ayuda">Solo lo ve la organización, no aparece en la lista.</span></label>
+    <label>WhatsApp de jugador/a 1<input name="telefono" type="tel" inputmode="tel" placeholder="343 4xxxxxx" required><span class="ayuda">Un solo número: el de quien hace la inscripción. Solo lo ve la organización, no aparece en la lista.</span></label>
     <label>Jugador/a 2<input name="jugador_2" autocomplete="off" placeholder="Apellido Nombre" required></label>
     <label>Categoría de jugador/a 2<select name="cat_2" required><option value="">Elegí su categoría</option><optgroup label="Damas"><option value="D1">1ª Damas</option><option value="D2">2ª Damas</option><option value="D3">3ª Damas</option><option value="D4">4ª Damas</option><option value="D5">5ª Damas</option><option value="D6">6ª Damas</option><option value="D7">7ª Damas</option><option value="D8">8ª Damas</option></optgroup><optgroup label="Caballeros"><option value="C1">1ª Caballeros</option><option value="C2">2ª Caballeros</option><option value="C3">3ª Caballeros</option><option value="C4">4ª Caballeros</option><option value="C5">5ª Caballeros</option><option value="C6">6ª Caballeros</option><option value="C7">7ª Caballeros</option><option value="C8">8ª Caballeros</option></optgroup></select></label>
-    <label>WhatsApp de jugador/a 2<input name="telefono_2" type="tel" inputmode="tel" placeholder="343 4xxxxxx" required></label>
     <p class="ayuda" style="margin:-4px 0 0">La categoría de cada jugador se controla con el listado de categorías del complejo. Si un jugador todavía no figura, lo sumamos con la categoría que elijan acá y la organización la revisa.</p>
     <label>Email<input name="email" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@gmail.com" required><span class="ayuda">Te llega la confirmación con un código para darte de baja o cambiar horarios.</span></label>
     <fieldset class="franjas" id="insc-franjas">
@@ -1074,7 +1073,7 @@ body.mc-abierto{overflow:hidden}
     var palabras=function(x){return String(x||'').trim().split(/\s+/).filter(Boolean).length};
     if(palabras(d.jugador_1)<2||palabras(d.jugador_2)<2){err.textContent='Poné apellido y nombre de los dos jugadores.';err.hidden=false;return}
     if(!d.cat_1||!d.cat_2){err.textContent='Elegí la categoría de los dos jugadores.';err.hidden=false;return}
-    if(String(d.telefono_1).replace(/\D/g,'').length<8||String(d.telefono_2).replace(/\D/g,'').length<8){err.textContent='Revisá los números de WhatsApp de los dos jugadores.';err.hidden=false;return}
+    if(String(d.telefono).replace(/\D/g,'').length<8){err.textContent='Revisá el número de WhatsApp.';err.hidden=false;return}
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email||'').trim())){err.textContent='Revisá el email: ahí te llega la confirmación.';err.hidden=false;return}
     d.torneo_nombre=nombreT(actual);d.torneo_info=infoT(actual);
     if(!dispOk(d.disponibilidad)){err.textContent=msgFr();err.hidden=false;return}
@@ -1089,7 +1088,7 @@ body.mc-abierto{overflow:hidden}
         res.innerHTML+='<div class="acciones"><button type="button" class="btn verde" data-cerrar>Cerrar</button></div>';
         form.hidden=true;res.hidden=false;cargar();
       }else{
-        var m={duplicado:(j.jugador||'Ese jugador')+' ya está inscripto en esta categoría.',iguales:'Los dos jugadores no pueden ser la misma persona.',antes:'La inscripción todavía no abrió.',pronto:'La inscripción todavía no abrió.',cerrada:'La inscripción ya cerró.',datos:'Revisá los datos: apellido, nombre y WhatsApp de los dos jugadores.',categoria:'Elegí una categoría.',cat_listado:j.mensaje,muchas:'Hay muchas inscripciones en este momento. Esperá un minuto y probá de nuevo.'}[j.error]||'No se pudo inscribir. Probá de nuevo.';
+        var m={duplicado:(j.jugador||'Ese jugador')+' ya está inscripto en esta categoría.',iguales:'Los dos jugadores no pueden ser la misma persona.',antes:'La inscripción todavía no abrió.',pronto:'La inscripción todavía no abrió.',cerrada:'La inscripción ya cerró.',datos:'Revisá los datos: apellido y nombre de los dos jugadores y el WhatsApp.',categoria:'Elegí una categoría.',cat_listado:j.mensaje,muchas:'Hay muchas inscripciones en este momento. Esperá un minuto y probá de nuevo.'}[j.error]||'No se pudo inscribir. Probá de nuevo.';
         err.textContent=m;err.hidden=false;
       }
     }).catch(function(){err.textContent='No se pudo conectar. Revisá la conexión y probá de nuevo.';err.hidden=false})
