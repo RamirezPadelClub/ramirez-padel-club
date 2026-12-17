@@ -704,6 +704,26 @@ body.mc-abierto{overflow:hidden}
             <div class="t-pie"><span class="t-precio">$35.000 por jugador</span><button type="button" class="btn verde" data-insc>Inscribirme</button><button type="button" class="btn copiar" data-gest>Baja o cambiar horarios</button></div>
           </div>
         </article>
+        <article class="torneo" data-franjas="dia" data-hora="9" data-id="t-27dic" data-fin="2026-12-27">
+          <img src="fotos/torneos/t-27dic.jpg?v=20261217" alt="Flyer: Torneo Relámpago Caballeros +11, domingo 27 de diciembre" loading="lazy" width="719" height="1280">
+          <div class="t-info">
+            <p class="t-fecha">DOMINGO 27 DE DICIEMBRE</p>
+            <h3>Torneo Relámpago · Caballeros +11</h3>
+            <p class="t-lugar">Complejo Ramirez Pádel Club</p>
+            <ul class="t-datos"><li><b>Categoría:</b> Caballeros +11 (5ª + 6ª · 4ª + 7ª · 3ª + 8ª)</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Todo en un día:</b> zonas desde las 9 hs · llaves desde las 17 hs · final 21 hs</li><li><b>Partidos:</b> 2 sets + súper tie-break</li></ul>
+            <div class="t-pie"><span class="t-precio">$30.000 por jugador</span><button type="button" class="btn verde" data-insc>Inscribirme</button><button type="button" class="btn copiar" data-gest>Darnos de baja</button></div>
+          </div>
+        </article>
+        <article class="torneo" data-franjas="dia" data-hora="9" data-id="t-03ene" data-fin="2027-01-03">
+          <img src="fotos/torneos/t-03ene.jpg?v=20261217" alt="Flyer: Torneo Relámpago Caballeros +15, domingo 3 de enero" loading="lazy" width="719" height="1280">
+          <div class="t-info">
+            <p class="t-fecha">DOMINGO 3 DE ENERO</p>
+            <h3>Torneo Relámpago · Caballeros +15</h3>
+            <p class="t-lugar">Complejo Ramirez Pádel Club</p>
+            <ul class="t-datos"><li><b>Categoría:</b> Caballeros +15 (7ª Cab + 8ª Cab · 7ª Cab + 6ª Dam · 8ª Cab + 5ª Dam · 6ª Dam + 5ª Dam)</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Todo en un día:</b> zonas desde las 9 hs · llaves desde las 17 hs · final 21 hs</li><li><b>Partidos:</b> 2 sets + súper tie-break</li></ul>
+            <div class="t-pie"><span class="t-precio">$30.000 por jugador</span><button type="button" class="btn verde" data-insc>Inscribirme</button><button type="button" class="btn copiar" data-gest>Darnos de baja</button></div>
+          </div>
+        </article>
         <article class="torneo" data-franjas="verano" data-id="t-0810ene" data-fin="2027-01-10">
           <img src="fotos/torneos/t-0810ene.jpg?v=20261207b" alt="Flyer: Torneo Damas +14 y Caballeros +12, 8 · 9 · 10 de enero" loading="lazy" width="719" height="1280">
           <div class="t-info">
@@ -833,6 +853,8 @@ body.mc-abierto{overflow:hidden}
   function cierreHTML(cs){return cs.length&&cs[0].cierre?'<p class="t-cierre"><b>Cierre de inscripción:</b> '+f(cs[0].cierre)+'</p>':''}
   /* Franjas horarias: las del circuito (base) y las de los torneos propios del complejo (data-franjas="complejo" o "verano"). */
   var FR={
+    /* Torneo de un solo día (relámpago): no se piden horarios; a la planilla va "Completa" */
+    dia:{unico:true,op:[],fijas:['Viernes desde 17 hs','Sábado mañana 8:30 a 11:30 hs','Sábado desde 17 hs'],regla:'disponibilidad todo el día'},
     base:{op:[['Viernes 14 a 00 hs','<b>Viernes</b> 14:00 a 00:00'],['Sábado mañana 9 a 13 hs','<b>Sábado mañana</b> 9:00 a 13:00'],['Sábado siesta/tarde 13 a 18 hs','<b>Sábado siesta/tarde</b> 13:00 a 18:00'],['Sábado noche 18 a 00 hs','<b>Sábado noche</b> 18:00 a 00:00']],
       regla:'al menos dos franjas del sábado, o el viernes completo'},
     /* Torneos del complejo: 5 franjas con turnos reales (cada 1 h); cada pareja marca al menos 3 y en cada una elige desde qué turno y, si quiere, su último partido. */
@@ -857,12 +879,14 @@ body.mc-abierto{overflow:hidden}
   function cuentaFr(box,fr){var n=box.querySelectorAll('.fr-item input:checked').length,c=box.querySelector('[data-cuenta]');if(!c)return;c.textContent=n+(n===1?' franja marcada':' franjas marcadas')+' · mínimo '+fr.min;c.classList.toggle('ok',n>=fr.min)}
   function syncFr(box){var fr=frDe(actual);if(!fr.turnos)return;box.querySelectorAll('.fr-item').forEach(function(it){it.classList.toggle('on',it.querySelector('input').checked)});cuentaFr(box,fr)}
   /* Lee las franjas marcadas: cada una con sus horarios fijos, ej. "Viernes tarde 17 a 19 hs" */
-  function leerDisp(box,name){var fr=frDe(actual),out=[];
+  function leerDisp(box,name){var fr=frDe(actual),out=[];if(fr.unico)return fr.fijas.slice();
     if(!fr.turnos){box.querySelectorAll('input[name="'+name+'"]:checked').forEach(function(i){out.push(i.value)});return out}
     box.querySelectorAll('.fr-item').forEach(function(it){if(it.querySelector('input').checked)out.push(fr.op[+it.dataset.fr][0])});
     var x=box.querySelector('.disp-extra input:checked');if(x)out.push(x.value);return out}
   function pintarFranjas(id){var fr=frDe(id);
     var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
+    document.querySelector('#gest .ayuda').textContent='Con el email y el código que les llegó al inscribirse. Se puede hasta '+(fr.unico?'el cierre de inscripción.':'el martes anterior al torneo a las 18 hs.');
+    if(fr.unico){document.getElementById('disp-aviso').innerHTML='<b>El torneo se juega todo en un día:</b> zonas desde las 9 hs y llaves desde las 17 hs. Al inscribirse, la pareja tiene que estar disponible toda la jornada. Las bajas se hacen hasta el cierre de inscripción.';return}
     if(fr.turnos){var av0=document.getElementById('disp-aviso');av0.insertAdjacentHTML('beforebegin',htmlTurnos(fr,'disp'));
       var lx0=document.createElement('label');lx0.className='disp-extra';lx0.innerHTML=EXTRA_HTML.replace('NAME','dispx');av0.before(lx0);
       av0.innerHTML='Tienen que marcar <b>al menos '+fr.min+' de las '+fr.turnos.length+' franjas horarias</b>, con los horarios que figuran en cada una. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
@@ -1037,7 +1061,7 @@ body.mc-abierto{overflow:hidden}
     var g=ev.target.closest('[data-gest]');
     if(g){var c2=g.closest('.torneo');actual=c2.dataset.id;
       document.getElementById('gest-tit').textContent=c2.querySelector('h3').textContent;
-      pintarFranjas(actual);gform.reset();gerr.hidden=true;gform.hidden=false;gres.hidden=true;gfr.hidden=false;gbtn.textContent='Guardar cambios';gdlg.showModal();return}
+      pintarFranjas(actual);gform.reset();gerr.hidden=true;gform.hidden=false;gres.hidden=true;var unico=!!frDe(actual).unico;delete gbtn.dataset.confirma;gform.querySelector('[name=accion][value=disponibilidad]').closest('label').hidden=unico;if(unico)gform.querySelector('[name=accion][value=baja]').checked=true;gfr.hidden=unico;gbtn.textContent=unico?'Darnos de baja':'Guardar cambios';gdlg.showModal();return}
     var cerr=ev.target.closest('[data-cerrar]');if(cerr){cerr.closest('dialog').close()}
   });
   var gdlg=document.getElementById('gest'),gform=document.getElementById('gest-form'),gres=document.getElementById('gest-res'),gerr=document.getElementById('gest-err'),gfr=document.getElementById('gest-franjas'),gbtn=document.getElementById('gest-enviar');
@@ -1060,7 +1084,7 @@ body.mc-abierto{overflow:hidden}
         gres.innerHTML+='<div class="acciones"><button type="button" class="btn verde" data-cerrar>Cerrar</button></div>';
         gform.hidden=true;gres.hidden=false;cargar();
       }else{
-        var m={no_encontrado:'El email y el código no coinciden con ninguna inscripción de este torneo. Revisalos, o pedí que te reenviemos el código.',franjas:msgFr(),cerrada_gestion:'Ya pasó el plazo (martes 18 hs). Para cambios, escribile a la organización.',antes:'La inscripción todavía no abrió.',pronto:'La inscripción todavía no abrió.',datos:'Revisá los datos.',categoria:'Elegí una categoría.'}[j.error]||'No se pudo guardar. Probá de nuevo.';
+        var m={no_encontrado:'El email y el código no coinciden con ninguna inscripción de este torneo. Revisalos, o pedí que te reenviemos el código.',franjas:msgFr(),cerrada_gestion:'Ya pasó el plazo. Para cambios, escribile a la organización.',antes:'La inscripción todavía no abrió.',pronto:'La inscripción todavía no abrió.',datos:'Revisá los datos.',categoria:'Elegí una categoría.'}[j.error]||'No se pudo guardar. Probá de nuevo.';
         gerr.textContent=m;gerr.hidden=false;
       }
     }).catch(function(){gerr.textContent='No se pudo conectar. Revisá la conexión y probá de nuevo.';gerr.hidden=false})
@@ -1082,7 +1106,7 @@ body.mc-abierto{overflow:hidden}
         res.innerHTML=j.estado==='Adentro'
           ?'<h3>¡Listo, quedaron inscriptos!</h3><b class="big">Pareja n.º '+j.posicion+'</b><p>'+esc(d.categoria)+' · registrada el '+esc(j.hora)+'</p>'
           :'<h3>Quedaron en lista de espera</h3><b class="big">Lugar '+j.posicion+'</b><p>El cupo de '+esc(d.categoria)+' ya está completo. Si se libera un lugar, les avisamos por WhatsApp.</p>';
-        if(j.codigo)res.innerHTML+='<div class="codigo"><span>Tu código</span><b>'+esc(j.codigo)+'</b><p><b>Guardalo o sacale una captura a esta pantalla.</b> Solo lo vas a necesitar si tienen que darse de baja o cambiar la disponibilidad horaria (hasta el martes anterior al torneo, 18 hs).</p></div>';
+        if(j.codigo)res.innerHTML+='<div class="codigo"><span>Tu código</span><b>'+esc(j.codigo)+'</b><p><b>Guardalo o sacale una captura a esta pantalla.</b> Solo lo vas a necesitar si tienen que '+(frDe(actual).unico?'darse de baja (hasta el cierre de inscripción)':'darse de baja o cambiar la disponibilidad horaria (hasta el martes anterior al torneo, 18 hs)')+'.</p></div>';
         res.innerHTML+='<p>'+(j.enviado?'También te lo mandamos por email a <b>'+esc(j.email)+'</b> junto con todos los datos del torneo (fijate en spam si no lo ves).':'No pudimos mandar el email de confirmación, así que guardá este código.')+'</p>';
         res.innerHTML+='<div class="acciones"><button type="button" class="btn verde" data-cerrar>Cerrar</button></div>';
         form.hidden=true;res.hidden=false;cargar();
@@ -1597,7 +1621,7 @@ body.mc-abierto{overflow:hidden}
     var out=[];
     [].forEach.call(document.querySelectorAll('.torneo[data-id][data-fin]'),function(a){
       var m=a.dataset.fin.match(/(\d{4})-(\d{2})-(\d{2})/),f=a.querySelector('.t-fecha'),d1=f&&f.textContent.match(/\d{1,2}/);if(!m||!d1)return;
-      var fin=new Date(+m[1],+m[2]-1,+m[3],23,59),ini=new Date(+m[1],+m[2]-1,+d1[0],16,0);if(ini>fin)ini.setMonth(ini.getMonth()-1);
+      var fin=new Date(+m[1],+m[2]-1,+m[3],23,59),ini=new Date(+m[1],+m[2]-1,+d1[0],+a.dataset.hora||16,0);if(ini>fin)ini.setMonth(ini.getMonth()-1);
       var t=tarjeta(a.dataset.id),dias={};
       for(var x=new Date(ini.getTime());x<=fin;x.setDate(x.getDate()+1))dias[x.getDate()+'/'+(x.getMonth()+1)]=DIAS[x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1);
       out.push({id:a.dataset.id,nom:t.nom,link:t.link,ini:ini.getTime(),fin:fin.getTime()+6*36e5,terminado:false,dias:dias,aprox:true});
