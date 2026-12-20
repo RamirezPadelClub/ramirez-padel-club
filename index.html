@@ -1048,11 +1048,11 @@ body.mc-abierto{overflow:hidden}
   function cargar(silencioso){
     if(!INSC_URL){pintar();return Promise.resolve()}
     if(silencioso)return fetch(INSC_URL+(INSC_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(j){
-      if(!j||!j.ok)return;var s=JSON.stringify(j.categorias);if(s===ultimoJSON)return;ultimoJSON=s;datos=j;falla=false;pintar();verT();
+      if(!j||!j.ok)return;var s=JSON.stringify(j.categorias)+'|'+Math.floor(Date.now()/900000);if(s===ultimoJSON)return;ultimoJSON=s;datos=j;falla=false;pintar();verT();
       document.querySelectorAll('#vt-cuerpo .revela').forEach(function(e){e.style.transition='none';e.classList.add('visto')});
     }).catch(function(){});
     var intento=function(n){
-      return fetch(INSC_URL+(INSC_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw 0;ultimoJSON=JSON.stringify(j.categorias);datos=j;falla=false;pintar();verT()})
+      return fetch(INSC_URL+(INSC_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw 0;ultimoJSON=JSON.stringify(j.categorias)+'|'+Math.floor(Date.now()/900000);datos=j;falla=false;pintar();verT()})
         .catch(function(){if(n<3)return new Promise(function(ok){setTimeout(ok,1500*(n+1))}).then(function(){return intento(n+1)});falla=true;pintar();verT()});
     };
     return intento(0);
