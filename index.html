@@ -858,6 +858,10 @@ body.mc-abierto{overflow:hidden}
   if(prueba&&tPrueba) tPrueba.hidden=false;
   var datos=null, actual=null, falla=false;
   var dlg=document.getElementById('insc'), form=document.getElementById('insc-form'), res=document.getElementById('insc-res'), err=document.getElementById('insc-err'), sel=document.getElementById('insc-cat');
+  /* Llena las categorías del formulario; si los datos todavía no llegaron, muestra 'Cargando…' y se vuelve a llenar sola cuando llegan */
+  function llenarCats(){if(!actual||!dlg.open)return;var cs=cats(actual),prev=sel.value;
+    if(cs.length){sel.innerHTML=cs.map(function(c){return'<option value="'+esc(c.categoria)+'">'+esc(c.categoria)+'</option>'}).join('');if(prev&&cs.some(function(c){return c.categoria===prev}))sel.value=prev;if(err.textContent==='Elegí una categoría.')err.hidden=true}
+    else sel.innerHTML='<option value="">'+(falla?'No se pudieron cargar. Cerrá y probá de nuevo.':'Cargando categorías…')+'</option>'}
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
   function f(iso){if(!iso)return'';var d=new Date(iso+'-03:00'),h=d.getHours(),m=d.getMinutes();return['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+' '+d.getDate()+', '+h+(m?':'+String(m).padStart(2,'0'):'')+' hs'}
   function cierreHTML(cs){return cs.length&&cs[0].cierre?'<p class="t-cierre"><b>Cierre de inscripción:</b> '+f(cs[0].cierre)+'</p>':''}
@@ -1048,12 +1052,12 @@ body.mc-abierto{overflow:hidden}
   function cargar(silencioso){
     if(!INSC_URL){pintar();return Promise.resolve()}
     if(silencioso)return fetch(INSC_URL+(INSC_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(j){
-      if(!j||!j.ok)return;var s=JSON.stringify(j.categorias)+'|'+Math.floor(Date.now()/900000);if(s===ultimoJSON)return;ultimoJSON=s;datos=j;falla=false;pintar();verT();
+      if(!j||!j.ok)return;var s=JSON.stringify(j.categorias)+'|'+Math.floor(Date.now()/900000);if(s===ultimoJSON)return;ultimoJSON=s;datos=j;falla=false;pintar();verT();llenarCats();
       document.querySelectorAll('#vt-cuerpo .revela').forEach(function(e){e.style.transition='none';e.classList.add('visto')});
     }).catch(function(){});
     var intento=function(n){
-      return fetch(INSC_URL+(INSC_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw 0;ultimoJSON=JSON.stringify(j.categorias)+'|'+Math.floor(Date.now()/900000);datos=j;falla=false;pintar();verT()})
-        .catch(function(){if(n<3)return new Promise(function(ok){setTimeout(ok,1500*(n+1))}).then(function(){return intento(n+1)});falla=true;pintar();verT()});
+      return fetch(INSC_URL+(INSC_URL.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw 0;ultimoJSON=JSON.stringify(j.categorias)+'|'+Math.floor(Date.now()/900000);datos=j;falla=false;pintar();verT();llenarCats()})
+        .catch(function(){if(n<3)return new Promise(function(ok){setTimeout(ok,1500*(n+1))}).then(function(){return intento(n+1)});falla=true;pintar();verT();llenarCats()});
     };
     return intento(0);
   }
@@ -1066,8 +1070,7 @@ body.mc-abierto{overflow:hidden}
     var b=ev.target.closest('[data-insc]');
     if(b){var card=b.closest('.torneo');actual=card.dataset.id;
       document.getElementById('insc-tit').textContent=card.querySelector('h3').textContent;
-      sel.innerHTML=cats(actual).map(function(c){return'<option>'+esc(c.categoria)+'</option>'}).join('');
-      pintarFranjas(actual);form.reset();err.hidden=true;form.hidden=false;res.hidden=true;dlg.showModal();return}
+      pintarFranjas(actual);form.reset();err.hidden=true;form.hidden=false;res.hidden=true;dlg.showModal();llenarCats();if(!datos&&falla){falla=false;cargar()}return}
     var g=ev.target.closest('[data-gest]');
     if(g){var c2=g.closest('.torneo');actual=c2.dataset.id;
       document.getElementById('gest-tit').textContent=c2.querySelector('h3').textContent;
