@@ -251,10 +251,13 @@ function puede(p){return org&&(org.sede==='todas'||(p.sede||'complejo')===org.se
 function fechaT(t){const m=/(\d{1,2})(\d{2})([a-z]{3})$/i.exec(String(t||''));if(!m)return '';const d=[];for(let i=+m[1];i<=+m[2]&&d.length<7;i++)d.push(i);return ' ('+d.join('-')+' '+m[3].toUpperCase()+')'}
 function finT(t){const m=/(\d{1,2})(\d{2})([a-z]{3})$/i.exec(String(t||''));const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'].indexOf(m?m[3].toLowerCase():'');if(!m||M<0)return 9e15;const h=new Date();let y=h.getFullYear();if(M<h.getMonth()-6)y++;return new Date(y,M,+m[2],23,59).getTime()}
 function terminado(t){const f=finT(t);return f<9e15&&f+12*3600e3<Date.now()}
+/* Un torneo terminado vuelve a aparecer si tiene algún partido pasado de fecha (ej. una final pendiente "Miércoles 23/12") hasta 12 hs después de ese día */
+function diaT(d){const m=/(\d{1,2})\/(\d{1,2})/.exec(String(d||''));if(!m)return 0;const h=new Date();let y=h.getFullYear();if(+m[2]-1<h.getMonth()-6)y++;return new Date(y,+m[2]-1,+m[1],23,59).getTime()}
+function pendiente(c){return (c.partidos||[]).some(p=>puede(p)&&diaT(p.dia)+12*3600e3>=Date.now())}
 async function cargar(){
   let j;if(DEMO){j=window.DEMO_DATOS||(window.DEMO_DATOS={ok:true,categorias:demoDatos()})}else{const r=await fetch(URL_API+'?t='+Date.now());j=await r.json()}if(!j.ok)throw 0;datos=j;
   /* Solo torneos de este fin de semana o próximos: los que ya terminaron (fecha del código, ej. t-1315nov) no aparecen */
-  const cats=j.categorias.filter(c=>(c.partidos||[]).some(puede)&&!terminado(c.torneo)).sort((x,y)=>finT(x.torneo)-finT(y.torneo));
+  const cats=j.categorias.filter(c=>(c.partidos||[]).some(puede)&&(!terminado(c.torneo)||pendiente(c))).sort((x,y)=>finT(x.torneo)-finT(y.torneo));
   const prev=$('cat').value;
   $('cat').innerHTML=cats.length?cats.map((c,i)=>`<option value="${i}">${esc(((c.nombre||{master:'Máster Final',conj:'Torneo'}[tipoDe(c)]||'')?(c.nombre||{master:'Máster Final',conj:'Torneo'}[tipoDe(c)])+' · ':'')+c.categoria)}${fechaT(c.torneo)}</option>`).join(''):'<option>Todavía no hay partidos cargados para tu sede</option>';
   datos._cats=cats;if(prev&&cats[prev])$('cat').value=prev;
