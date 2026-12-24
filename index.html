@@ -710,17 +710,17 @@ body.mc-abierto{overflow:hidden}
             <p class="t-fecha">DOMINGO 27 DE DICIEMBRE</p>
             <h3>Torneo Relámpago · Caballeros +11</h3>
             <p class="t-lugar">Complejo Ramirez Pádel Club</p>
-            <ul class="t-datos"><li><b>Categoría:</b> Caballeros +11 (5ª + 6ª · 4ª + 7ª · 3ª + 8ª)</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Todo en un día:</b> zonas desde las 9 hs · llaves desde las 17 hs · final 21 hs</li><li><b>Partidos:</b> 2 sets + súper tie-break</li></ul>
+            <ul class="t-datos"><li><b>Categoría:</b> Caballeros +11 (5ª + 6ª · 4ª + 7ª · 3ª + 8ª)</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Todo en un día:</b> zonas desde las 9 hs · llaves desde las 18 hs · final 23 hs</li><li><b>Partidos:</b> 2 sets + súper tie-break</li></ul>
             <div class="t-pie"><span class="t-precio">$30.000 por jugador</span><button type="button" class="btn verde" data-insc>Inscribirme</button><button type="button" class="btn copiar" data-gest>Darnos de baja</button></div>
           </div>
         </article>
-        <article class="torneo" data-franjas="dia" data-hora="9" data-id="t-03ene" data-fin="2027-01-03">
+        <article class="torneo" data-franjas="dia" data-hora="8" data-id="t-03ene" data-fin="2027-01-03">
           <img src="fotos/torneos/t-03ene.jpg?v=20261217" alt="Flyer: Torneo Relámpago Caballeros +15, domingo 3 de enero" loading="lazy" width="719" height="1280">
           <div class="t-info">
             <p class="t-fecha">DOMINGO 3 DE ENERO</p>
             <h3>Torneo Relámpago · Caballeros +15</h3>
             <p class="t-lugar">Complejo Ramirez Pádel Club</p>
-            <ul class="t-datos"><li><b>Categoría:</b> Caballeros +15 (7ª Cab + 8ª Cab · 7ª Cab + 6ª Dam · 8ª Cab + 5ª Dam · 6ª Dam + 5ª Dam)</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Todo en un día:</b> zonas desde las 9 hs · llaves desde las 17 hs · final 21 hs</li><li><b>Partidos:</b> 2 sets + súper tie-break</li></ul>
+            <ul class="t-datos"><li><b>Categoría:</b> Caballeros +15 (7ª Cab + 8ª Cab · 7ª Cab + 6ª Dam · 8ª Cab + 5ª Dam · 6ª Dam + 5ª Dam)</li><li><b>Premios:</b> efectivo + consumiciones</li><li><b>Todo en un día:</b> zonas desde las 8:30 hs · llaves desde las 17 hs · final 22:45 hs</li><li><b>Partidos:</b> 2 sets + súper tie-break</li></ul>
             <div class="t-pie"><span class="t-precio">$30.000 por jugador</span><button type="button" class="btn verde" data-insc>Inscribirme</button><button type="button" class="btn copiar" data-gest>Darnos de baja</button></div>
           </div>
         </article>
@@ -900,7 +900,7 @@ body.mc-abierto{overflow:hidden}
   function pintarFranjas(id){var fr=frDe(id);
     var ins=document.getElementById('insc-franjas');ins.querySelectorAll('label,.fr-item,.fr-cuenta').forEach(function(l){l.remove()});
     document.querySelector('#gest .ayuda').textContent='Con el email y el código que les llegó al inscribirse. Se puede hasta '+(fr.unico?'el cierre de inscripción.':'el martes anterior al torneo a las 18 hs.');
-    if(fr.unico){document.getElementById('disp-aviso').innerHTML='<b>El torneo se juega todo en un día:</b> zonas desde las 9 hs y llaves desde las 17 hs. Al inscribirse, la pareja tiene que estar disponible toda la jornada. Las bajas se hacen hasta el cierre de inscripción.';return}
+    if(fr.unico){document.getElementById('disp-aviso').innerHTML='<b>El torneo se juega todo en un día:</b> zonas a la mañana y llaves a la tarde y noche (horarios en cada torneo). Al inscribirse, la pareja tiene que estar disponible toda la jornada. Las bajas se hacen hasta el cierre de inscripción.';return}
     if(fr.turnos){var av0=document.getElementById('disp-aviso');av0.insertAdjacentHTML('beforebegin',htmlTurnos(fr,'disp'));
       var lx0=document.createElement('label');lx0.className='disp-extra';lx0.innerHTML=EXTRA_HTML.replace('NAME','dispx');av0.before(lx0);
       av0.innerHTML='Tienen que marcar <b>al menos '+fr.min+' de las '+fr.turnos.length+' franjas horarias</b>, con los horarios que figuran en cada una. Los dos partidos de zona se juegan el mismo día. El domingo (llaves finales) no se piden horarios. Inscripciones, bajas y cambios de disponibilidad: hasta el martes anterior al torneo, 18 hs.';
