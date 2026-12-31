@@ -944,7 +944,9 @@ body.mc-abierto{overflow:hidden}
         h+='<details><summary><span>'+esc(c.categoria)+'</span><span>'+adentro+(c.cupo?'/'+c.cupo:'')+(esp?' · '+esp+' en espera':'')+'</span></summary>';
         h+=c.inscriptos.length?'<ol>'+c.inscriptos.map(function(i){return'<li'+(i.espera?' class="esp"':'')+'>'+esc(i.pareja)+(i.espera?'<small>lista de espera</small>':'')+'</li>'}).join('')+'</ol>':'<p style="margin:6px 0 0;color:var(--tinta-2)">Todavía no hay inscriptos.</p>';
         h+='</details>'});
+      var abiertos=[].map.call(box.querySelectorAll('details'),function(d){return d.open}); /* al refrescar, no cerrar la lista que se está mirando */
       box.innerHTML=h.replace('</span><div class="t-cats">','</span>'+cierreHTML(cs)+'<div class="t-cats">')+'</div>';
+      box.querySelectorAll('details').forEach(function(d,i){if(abiertos[i])d.open=true});
       btn.disabled=e!=='abierta';btn.hidden=false;
       if(!card.querySelector('[data-ver]')){var ver=document.createElement('a');ver.className='btn copiar';ver.dataset.ver='';ver.href='#torneo/'+id;ver.textContent='Ver torneo';card.querySelector('.t-pie').appendChild(ver)}
       var gb=card.querySelector('[data-gest]');if(gb){gb.hidden=e!=='abierta'||!cs.some(function(c){return c.inscriptos.length})}
@@ -1132,9 +1134,12 @@ body.mc-abierto{overflow:hidden}
   });
   verT();
   cargar();
-  /* Ver torneo abierto: trae resultados nuevos solo (cada 30 s y al volver a la pestaña) */
-  setInterval(function(){if(!document.hidden&&location.hash.indexOf('#torneo/')===0)cargar(true)},30000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash.indexOf('#torneo/')===0)cargar(true)});
+  /* Torneos o Ver torneo abiertos: trae inscriptos y resultados nuevos solo (al entrar, cada 30 s y al volver a la pestaña) */
+  function enTorneos(){var v=window.vistaActual?window.vistaActual():location.hash.slice(1);return v==='torneos'||v.indexOf('torneo/')===0}
+  function refrescar(){if(!document.hidden&&(datos||falla)&&enTorneos())cargar(true)}
+  setInterval(refrescar,30000);
+  document.addEventListener('visibilitychange',refrescar);
+  window.addEventListener('hashchange',refrescar);
 })();
 </script>
 <!-- CATEGORÍAS (lee la planilla LISTADO POR CATEGORÍA) -->
