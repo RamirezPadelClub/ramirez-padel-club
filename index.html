@@ -106,6 +106,18 @@ a{color:inherit}
 .hero .eyebrow{color:var(--verde-claro)}
 .hero h1{font-size:clamp(46px,9vw,92px);margin-top:14px}
 .hero h1 span{display:block;font-size:.5em;letter-spacing:.14em}
+/* Feliz 2027 (se oculta solo desde el 16/1) */
+.anio{display:inline-flex;align-items:center;gap:10px;margin-bottom:18px;padding:7px 16px 7px 12px;border:1px solid rgba(240,223,176,.55);border-radius:999px;background:rgba(2,74,41,.35);color:#F3E6BF;font-size:13px;font-weight:700;letter-spacing:.04em;backdrop-filter:none}
+.anio svg{width:14px;height:14px;flex-shrink:0;fill:#F3E6BF;animation:anio-b 3.2s ease-in-out infinite}
+.anio b{font-family:var(--display);font-size:15px;letter-spacing:.06em;color:#fff}
+.anio span{color:rgba(243,230,191,.85);font-weight:600}
+.hero .chispas{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hero .chispas i{position:absolute;width:3px;height:3px;border-radius:50%;background:#F3E6BF;opacity:0;animation:anio-c 4.8s ease-in-out infinite}
+@keyframes anio-b{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.78) rotate(20deg);opacity:.7}}
+@keyframes anio-c{0%,100%{opacity:0;transform:translateY(0) scale(.6)}45%{opacity:.85;transform:translateY(-6px) scale(1)}}
+@media (prefers-reduced-motion:reduce){.anio svg,.hero .chispas i{animation:none}.hero .chispas i{opacity:.5}}
+@media (max-width:760px){.anio{font-size:12px;gap:8px;flex-wrap:wrap;border-radius:18px;row-gap:2px}.anio span{flex-basis:100%;padding-left:22px}}
+
 .hero p.lead{margin-top:18px;max-width:44ch;font-size:18px;color:rgba(255,255,255,.9)}
 .escudo{width:min(290px,70vw);height:auto;aspect-ratio:1;border-radius:50%;background:var(--blanco);padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.35)}
 @media (max-width:760px){.hero .in{grid-template-columns:1fr;padding-block:32px 60px;gap:24px}.escudo{order:-1;width:150px}}
@@ -492,8 +504,10 @@ body.mc-abierto{overflow:hidden}
 <main class="vista" id="v-inicio">
   <a class="envivo-franja" id="envivo-franja" href="#" hidden></a>
   <div class="hero">
+    <div class="chispas" id="chispas" aria-hidden="true"></div>
     <div class="in">
       <div>
+        <p class="anio" id="anio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.2 7.8L22 11l-7.8 2.2L12 21l-2.2-7.8L2 11l7.8-2.2z"/></svg><b>¡Feliz 2027!</b><span>Gracias por compartir la cancha con nosotros</span></p>
         <p class="eyebrow">General Ramírez · Entre Ríos</p>
         <h1>Ramirez<span>PADEL CLUB</span></h1>
         <p class="lead">Dos canchas techadas e iluminadas, ambas de césped sintético, buffet abierto todo el día y una pasarela arriba para ver los partidos.</p>
@@ -1780,4 +1794,5 @@ window.addEventListener('resize',function(){if(window.innerWidth>720)cerrar()});
   s.textContent=JSON.stringify({'@context':'https://schema.org','@graph':ev});document.head.appendChild(s);
 }catch(e){}})();
 </script>
+<script>(function(){var f=new Date();if(f>=new Date(2027,0,16))return;var a=document.getElementById('anio');if(a)a.hidden=false;var c=document.getElementById('chispas');if(!c)return;var p=[[8,22],[14,70],[22,38],[31,82],[40,16],[47,58],[56,30],[63,76],[71,20],[78,52],[86,34],[92,68],[18,52],[68,88],[52,8]];p.forEach(function(x,i){var e=document.createElement('i');e.style.left=x[0]+'%';e.style.top=x[1]+'%';e.style.animationDelay=(i*0.37%4.8).toFixed(2)+'s';if(i%3===0){e.style.width=e.style.height='2px'}c.appendChild(e)})})();</script>
 </body></html>
